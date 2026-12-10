@@ -184,7 +184,18 @@ function onKey(key: string) {
   emit("key", key);
 }
 
+const BANK_SHORTCUTS: Record<string, { bank: PracticeBank; mode: string }> = {
+  "1": { bank: "daily", mode: "feed" },
+  "2": { bank: "tricky", mode: "tricky" },
+};
+
 function onWindowKey(e: KeyboardEvent) {
+  const target = BANK_SHORTCUTS[e.key];
+  if (showTabs.value && target && (e.metaKey || e.ctrlKey) && !e.altKey) {
+    e.preventDefault();
+    if (props.session.mode !== target.mode) emit("switchBank", target.bank);
+    return;
+  }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.isComposing || e.keyCode === 229) return;
   if (e.key === "Escape") {
@@ -236,18 +247,20 @@ onUnmounted(() => {
         role="tab"
         class="tab"
         :class="{ on: session.mode === 'feed' }"
+        title="⌘1"
         @click="emit('switchBank', 'daily')"
       >
-        日常
+        日常<kbd>⌘1</kbd>
       </button>
       <button
         type="button"
         role="tab"
         class="tab"
         :class="{ on: session.mode === 'tricky' }"
+        title="⌘2"
         @click="emit('switchBank', 'tricky')"
       >
-        易错
+        易错<kbd>⌘2</kbd>
       </button>
     </div>
 
@@ -391,6 +404,14 @@ h1 {
   font-weight: 800;
   color: #8d6e5a;
   cursor: pointer;
+}
+
+.tab kbd {
+  margin-left: 6px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.5;
 }
 
 .tab.on {
