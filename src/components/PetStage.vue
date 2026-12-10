@@ -13,14 +13,14 @@ import rise3 from "../assets/pet/rise/rise-3.png";
 import rise4 from "../assets/pet/rise/rise-4.png";
 import blink1 from "../assets/pet/blink/blink-1.png";
 import blink2 from "../assets/pet/blink/blink-2.png";
-import blink3 from "../assets/pet/blink/blink-3.png";
-import blink4 from "../assets/pet/blink/blink-4.png";
 
+// idle: closed-eye lie only (slow breath). blink open eyes only while hovering.
 const IDLE_FRAMES = [idle1, idle2, idle3, idle4];
 const RISE_FRAMES = [rise1, rise2, rise3, rise4];
-const BLINK_FRAMES = [blink1, blink2, blink3, blink4];
+const EYE_CLOSED = blink2; // same as idle closed
+const EYE_OPEN = blink1;
 
-type AnimMode = "idle" | "rise" | "blink";
+type AnimMode = "idle" | "rise" | "hover";
 
 const props = defineProps<{
   pet: PetSnapshot;
@@ -39,27 +39,37 @@ const didDrag = ref(false);
 
 const mode = ref<AnimMode>("idle");
 const frameIdx = ref(0);
+const hoverFrame = ref(EYE_CLOSED);
 const hovering = ref(false);
 
-let tickTimer: ReturnType<typeof setInterval> | null = null;
+let idleTimer: ReturnType<typeof setInterval> | null = null;
 let riseStepTimer: ReturnType<typeof setTimeout> | null = null;
 let riseWaitTimer: ReturnType<typeof setTimeout> | null = null;
+let hoverBlinkTimer: ReturnType<typeof setTimeout> | null = null;
 
 const frameSrc = computed(() => {
-  const frames =
-    mode.value === "rise"
-      ? RISE_FRAMES
-      : mode.value === "blink"
-        ? BLINK_FRAMES
-        : IDLE_FRAMES;
-  return frames[frameIdx.value % frames.length];
+  if (mode.value === "rise") {
+    return RISE_FRAMES[frameIdx.value % RISE_FRAMES.length];
+  }
+  if (mode.value === "hover") {
+    return hoverFrame.value;
+  }
+  return IDLE_FRAMES[frameIdx.value % IDLE_FRAMES.length];
 });
 
-function clearTimers() {
-  if (tickTimer) {
-    clearInterval(tickTimer);
-    tickTimer = null;
+function clearHoverBlink() {
+  if (hoverBlinkTimer) {
+    clearTimeout(hoverBlinkTimer);
+    hoverBlinkTimer = null;
   }
+}
+
+function clearTimers() {
+  if (idleTimer) {
+    clearInterval(idleTimer);
+    idleTimer = null;
+  }
+  clearHoverBlink();
   if (riseStepTimer) {
     clearTimeout(riseStepTimer);
     riseStepTimer = null;
@@ -71,25 +81,44 @@ function clearTimers() {
 }
 
 function startIdleLoop() {
-  if (tickTimer) clearInterval(tickTimer);
-  mode.value = hovering.value ? "blink" : "idle";
+  if (idleTimer) {
+    clearInterval(idleTimer);
+    idleTimer = null;
+  }
+  clearHoverBlink();
+  mode.value = "idle";
   frameIdx.value = 0;
-  tickTimer = setInterval(() => {
-    if (mode.value === "rise") return;
-    const len = mode.value === "blink" ? BLINK_FRAMES.length : IDLE_FRAMES.length;
-    frameIdx.value = (frameIdx.value + 1) % len;
-  }, mode.value === "blink" ? 220 : 420);
+  // slow breath among closed-eye frames — never open-eye blink here
+  idleTimer = setInterval(() => {
+    if (mode.value !== "idle") return;
+    frameIdx.value = (frameIdx.value + 1) % IDLE_FRAMES.length;
+  }, 700);
+}
+
+function scheduleHoverBlink() {
+  clearHoverBlink();
+  if (!hovering.value || mode.value === "rise") return;
+  // hold open eyes, then one quick close, then open again
+  hoverFrame.value = EYE_OPEN;
+  hoverBlinkTimer = setTimeout(() => {
+    if (!hovering.value || mode.value === "rise") return;
+    hoverFrame.value = EYE_CLOSED;
+    hoverBlinkTimer = setTimeout(() => {
+      if (!hovering.value || mode.value === "rise") return;
+      hoverFrame.value = EYE_OPEN;
+      // next blink after a pause
+      hoverBlinkTimer = setTimeout(() => scheduleHoverBlink(), 1800 + Math.random() * 1600);
+    }, 140);
+  }, 900 + Math.random() * 900);
 }
 
 function playRiseOnce() {
-  if (hovering.value) {
-    scheduleRise();
-    return;
+  // rising must not be blocked by hover
+  if (idleTimer) {
+    clearInterval(idleTimer);
+    idleTimer = null;
   }
-  if (tickTimer) {
-    clearInterval(tickTimer);
-    tickTimer = null;
-  }
+  clearHoverBlink();
   if (riseStepTimer) {
     clearTimeout(riseStepTimer);
     riseStepTimer = null;
@@ -98,7 +127,7 @@ function playRiseOnce() {
   // rise frames: 0 lie → 1 lift → 2 stand → 3 settle/lie
   frameIdx.value = 0;
 
-  const standHoldMs = 4500 + Math.random() * 2500; // stay up ~4.5–7s
+  const standHoldMs = 4500 + Math.random() * 2500;
   const stepMs = 320;
 
   const runStep = (nextIdx: number, delay: number) => {
@@ -111,7 +140,12 @@ function playRiseOnce() {
       } else if (nextIdx === 2) {
         runStep(3, standHoldMs);
       } else if (nextIdx === 3) {
-        startIdleLoop();
+        if (hovering.value) {
+          mode.value = "hover";
+          scheduleHoverBlink();
+        } else {
+          startIdleLoop();
+        }
         scheduleRise();
       }
     }, delay);
@@ -122,7 +156,6 @@ function playRiseOnce() {
 
 function scheduleRise() {
   if (riseWaitTimer) clearTimeout(riseWaitTimer);
-  // shorter lie time between stands: ~3.5–6.5s
   const wait = 3500 + Math.random() * 3000;
   riseWaitTimer = setTimeout(() => {
     playRiseOnce();
@@ -132,16 +165,17 @@ function scheduleRise() {
 function onPetEnter() {
   hovering.value = true;
   if (mode.value === "rise") return;
-  mode.value = "blink";
-  frameIdx.value = 0;
-  if (tickTimer) clearInterval(tickTimer);
-  tickTimer = setInterval(() => {
-    frameIdx.value = (frameIdx.value + 1) % BLINK_FRAMES.length;
-  }, 220);
+  if (idleTimer) {
+    clearInterval(idleTimer);
+    idleTimer = null;
+  }
+  mode.value = "hover";
+  scheduleHoverBlink();
 }
 
 function onPetLeave() {
   hovering.value = false;
+  clearHoverBlink();
   if (mode.value === "rise") return;
   startIdleLoop();
 }
@@ -208,10 +242,13 @@ function onPetKey(e: KeyboardEvent) {
       tabindex="0"
       aria-label="打开打字屯粮"
       @keydown="onPetKey"
-      @pointerenter="onPetEnter"
-      @pointerleave="onPetLeave"
     >
-      <div class="pet" :class="[pet.anim, pet.mood]">
+      <div
+        class="pet"
+        :class="[pet.anim, pet.mood]"
+        @pointerenter="onPetEnter"
+        @pointerleave="onPetLeave"
+      >
         <img class="capy-frame" :src="frameSrc" alt="" draggable="false" />
       </div>
 
@@ -270,6 +307,8 @@ function onPetKey(e: KeyboardEvent) {
   background: transparent;
   padding: 0;
   cursor: pointer;
+  /* window chrome is pass-through; only .pet receives hover/click */
+  pointer-events: none;
 }
 
 .grass-stack {
@@ -314,6 +353,8 @@ function onPetKey(e: KeyboardEvent) {
   place-items: end center;
   transform-origin: 50% 90%;
   z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .capy-frame {
