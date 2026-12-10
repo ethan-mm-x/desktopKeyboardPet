@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -83,389 +85,22 @@ const CLEAN_PROMPTS: &[&str] = &[
     "all clean",
 ];
 
-/// (display parts as alternating literal / (han, py) ...)
-/// Built via helper below from templates.
-struct TrickyTemplate {
-    parts: &'static [TrickyPart],
+const TRICKY_JSON: &str = include_str!("../../assets/lessons/zh-tricky.json");
+
+/// 易错句库：由 `npm run gen:tricky` 从 assets/lessons/zh-tricky.txt 生成
+fn tricky_bank() -> &'static [Vec<Segment>] {
+    static BANK: OnceLock<Vec<Vec<Segment>>> = OnceLock::new();
+    BANK.get_or_init(|| serde_json::from_str(TRICKY_JSON).expect("invalid zh-tricky.json"))
 }
 
-enum TrickyPart {
-    Lit(&'static str),
-    /// 普通词：可打但不显示拼音
-    Py(&'static str, &'static str),
-    /// 易错词：显示拼音 + 加黑
-    Focus(&'static str, &'static str),
-}
-
-const TRICKY_TEMPLATES: &[TrickyTemplate] = &[
-    // 每个汉字词都要敲拼音；标点为 Literal（跳过）
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("我", "wo"),
-            TrickyPart::Py("要", "yao"),
-            TrickyPart::Focus("下载", "xiazai"),
-            TrickyPart::Py("这个", "zhege"),
-            TrickyPart::Focus("文件", "wenjian"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("再", "zai"),
-            TrickyPart::Focus("安装", "anzhuang"),
-            TrickyPart::Py("一次", "yici"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("请", "qing"),
-            TrickyPart::Py("先", "xian"),
-            TrickyPart::Focus("登录", "denglu"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("输入", "shuru"),
-            TrickyPart::Focus("密码", "mima"),
-            TrickyPart::Py("和", "he"),
-            TrickyPart::Focus("名字", "mingzi"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("他", "ta"),
-            TrickyPart::Focus("已经", "yijing"),
-            TrickyPart::Py("在", "zai"),
-            TrickyPart::Focus("北京", "beijing"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Focus("因为", "yinwei"),
-            TrickyPart::Focus("工作", "gongzuo"),
-            TrickyPart::Py("太", "tai"),
-            TrickyPart::Py("忙", "mang"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("这次", "zheci"),
-            TrickyPart::Focus("成功", "chenggong"),
-            TrickyPart::Py("了", "le"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("下次", "xiaci"),
-            TrickyPart::Py("还要", "haiyao"),
-            TrickyPart::Focus("继续", "jixu"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("不要", "buyao"),
-            TrickyPart::Focus("放弃", "fangqi"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("打开", "dakai"),
-            TrickyPart::Focus("电脑", "diannao"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("检查", "jiancha"),
-            TrickyPart::Focus("网络", "wangluo"),
-            TrickyPart::Py("和", "he"),
-            TrickyPart::Focus("邮箱", "youxiang"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("把", "ba"),
-            TrickyPart::Focus("照片", "zhaopian"),
-            TrickyPart::Py("发到", "fadao"),
-            TrickyPart::Focus("微信", "weixin"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("再", "zai"),
-            TrickyPart::Focus("分享", "fenxiang"),
-            TrickyPart::Py("给", "gei"),
-            TrickyPart::Py("同学", "tongxue"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("记得", "jide"),
-            TrickyPart::Focus("明天", "mingtian"),
-            TrickyPart::Py("带上", "daishang"),
-            TrickyPart::Focus("钥匙", "yaoshi"),
-            TrickyPart::Py("和", "he"),
-            TrickyPart::Focus("手机", "shouji"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("这个", "zhege"),
-            TrickyPart::Focus("问题", "wenti"),
-            TrickyPart::Py("很", "hen"),
-            TrickyPart::Focus("简单", "jiandan"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("只要", "zhiyao"),
-            TrickyPart::Focus("认真", "renzhen"),
-            TrickyPart::Py("就行", "jiuxing"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("先", "xian"),
-            TrickyPart::Focus("保存", "baocun"),
-            TrickyPart::Py("草稿", "caogao"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("再", "zai"),
-            TrickyPart::Focus("发送", "fasong"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("最后", "zuihou"),
-            TrickyPart::Focus("关闭", "guanbi"),
-            TrickyPart::Py("窗口", "chuangkou"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("她的", "tade"),
-            TrickyPart::Focus("声音", "shengyin"),
-            TrickyPart::Py("很", "hen"),
-            TrickyPart::Focus("清楚", "qingchu"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("说的是", "shuodeshi"),
-            TrickyPart::Focus("重要", "zhongyao"),
-            TrickyPart::Py("通知", "tongzhi"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("周末", "zhoumo"),
-            TrickyPart::Py("去", "qu"),
-            TrickyPart::Focus("超市", "chaoshi"),
-            TrickyPart::Py("买", "mai"),
-            TrickyPart::Focus("水果", "shuiguo"),
-            TrickyPart::Py("和", "he"),
-            TrickyPart::Focus("牛奶", "niunai"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("请", "qing"),
-            TrickyPart::Focus("确认", "queren"),
-            TrickyPart::Py("订单", "dingdan"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("填写", "tianxie"),
-            TrickyPart::Focus("地址", "dizhi"),
-            TrickyPart::Py("与", "yu"),
-            TrickyPart::Focus("电话", "dianhua"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("学习", "xuexi"),
-            TrickyPart::Focus("拼音", "pinyin"),
-            TrickyPart::Py("时", "shi"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Focus("经常", "jingchang"),
-            TrickyPart::Py("会", "hui"),
-            TrickyPart::Py("把", "ba"),
-            TrickyPart::Focus("顺序", "shunxu"),
-            TrickyPart::Py("打乱", "daluan"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("把", "ba"),
-            TrickyPart::Focus("音乐", "yinyue"),
-            TrickyPart::Py("调小", "tiaoxiao"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("专心", "zhuanxin"),
-            TrickyPart::Focus("工作", "gongzuo"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("提高", "tigao"),
-            TrickyPart::Focus("效率", "xiaolv"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("今天", "jintian"),
-            TrickyPart::Focus("天气", "tianqi"),
-            TrickyPart::Py("不错", "bucuo"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("适合", "shihe"),
-            TrickyPart::Focus("运动", "yundong"),
-            TrickyPart::Py("和", "he"),
-            TrickyPart::Focus("散步", "sanbu"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("先", "xian"),
-            TrickyPart::Focus("连接", "lianjie"),
-            TrickyPart::Py("热点", "redian"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("再", "zai"),
-            TrickyPart::Py("打开", "dakai"),
-            TrickyPart::Focus("浏览器", "liulanqi"),
-            TrickyPart::Py("去", "qu"),
-            TrickyPart::Focus("搜索", "sousuo"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("这份", "zhefen"),
-            TrickyPart::Focus("报告", "baogao"),
-            TrickyPart::Py("需要", "xuyao"),
-            TrickyPart::Focus("修改", "xiugai"),
-            TrickyPart::Py("后", "hou"),
-            TrickyPart::Py("才能", "caineng"),
-            TrickyPart::Focus("提交", "tijiao"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("小朋友", "xiaopengyou"),
-            TrickyPart::Py("在", "zai"),
-            TrickyPart::Focus("学校", "xuexiao"),
-            TrickyPart::Py("学习", "xuexi"),
-            TrickyPart::Focus("汉语", "hanyu"),
-            TrickyPart::Py("和", "he"),
-            TrickyPart::Focus("英语", "yingyu"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("出门", "chumen"),
-            TrickyPart::Py("前", "qian"),
-            TrickyPart::Py("检查", "jiancha"),
-            TrickyPart::Focus("窗户", "chuanghu"),
-            TrickyPart::Lit("、"),
-            TrickyPart::Focus("电源", "dianyuan"),
-            TrickyPart::Py("和", "he"),
-            TrickyPart::Focus("煤气", "meiqi"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("把", "ba"),
-            TrickyPart::Focus("数据", "shuju"),
-            TrickyPart::Py("备份", "beifen"),
-            TrickyPart::Py("到", "dao"),
-            TrickyPart::Focus("云端", "yunduan"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("防止", "fangzhi"),
-            TrickyPart::Focus("丢失", "diushi"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("会议", "huiyi"),
-            TrickyPart::Py("改到", "gaidao"),
-            TrickyPart::Focus("下午", "xiawu"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("请", "qing"),
-            TrickyPart::Py("准时", "zhunshi"),
-            TrickyPart::Focus("参加", "canjia"),
-            TrickyPart::Py("并", "bing"),
-            TrickyPart::Py("做好", "zuohao"),
-            TrickyPart::Focus("准备", "zhunbei"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("这道", "zhedao"),
-            TrickyPart::Focus("题目", "timu"),
-            TrickyPart::Py("有点", "youdian"),
-            TrickyPart::Focus("困难", "kunnan"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("需要", "xuyao"),
-            TrickyPart::Focus("耐心", "naixin"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("请", "qing"),
-            TrickyPart::Py("把", "ba"),
-            TrickyPart::Focus("声音", "shengyin"),
-            TrickyPart::Py("调大", "tiaoda"),
-            TrickyPart::Py("一点", "yidian"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("我", "wo"),
-            TrickyPart::Py("听", "ting"),
-            TrickyPart::Py("不太", "butai"),
-            TrickyPart::Focus("清楚", "qingchu"),
-            TrickyPart::Py("你的", "nide"),
-            TrickyPart::Focus("名字", "mingzi"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("完成", "wancheng"),
-            TrickyPart::Focus("注册", "zhuce"),
-            TrickyPart::Py("后", "hou"),
-            TrickyPart::Py("即可", "jike"),
-            TrickyPart::Focus("登录", "denglu"),
-            TrickyPart::Py("并", "bing"),
-            TrickyPart::Focus("下载", "xiazai"),
-            TrickyPart::Py("资料", "ziliao"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-    TrickyTemplate {
-        parts: &[
-            TrickyPart::Py("他", "ta"),
-            TrickyPart::Py("把", "ba"),
-            TrickyPart::Focus("钥匙", "yaoshi"),
-            TrickyPart::Py("忘在", "wangzai"),
-            TrickyPart::Focus("家里", "jiali"),
-            TrickyPart::Lit("，"),
-            TrickyPart::Py("只好", "zhihao"),
-            TrickyPart::Focus("等待", "dengdai"),
-            TrickyPart::Py("家人", "jiaren"),
-            TrickyPart::Lit("。"),
-        ],
-    },
-];
-
-fn build_segments(template: &TrickyTemplate) -> (String, Vec<Segment>) {
-    let mut display = String::new();
-    let mut segs = Vec::new();
-    for part in template.parts {
-        match part {
-            TrickyPart::Lit(t) => {
-                display.push_str(t);
-                segs.push(Segment::Literal {
-                    text: (*t).to_string(),
-                });
-            }
-            TrickyPart::Py(han, py) => {
-                display.push_str(han);
-                segs.push(Segment::Pinyin {
-                    han: (*han).to_string(),
-                    py: (*py).to_string(),
-                    focus: false,
-                });
-            }
-            TrickyPart::Focus(han, py) => {
-                display.push_str(han);
-                segs.push(Segment::Pinyin {
-                    han: (*han).to_string(),
-                    py: (*py).to_string(),
-                    focus: true,
-                });
-            }
-        }
-    }
-    (display, segs)
+fn sentence_text(segments: &[Segment]) -> String {
+    segments
+        .iter()
+        .map(|s| match s {
+            Segment::Literal { text } => text.as_str(),
+            Segment::Pinyin { han, .. } => han.as_str(),
+        })
+        .collect()
 }
 
 fn first_pinyin_index(segments: &[Segment]) -> usize {
@@ -511,8 +146,8 @@ impl TypingSession {
     }
 
     pub fn new_tricky() -> Self {
-        let template = pick_tricky();
-        let (display, segments) = build_segments(template);
+        let segments = pick_tricky().to_vec();
+        let display = sentence_text(&segments);
         let active_seg = first_pinyin_index(&segments);
         let seg_typed = vec![String::new(); segments.len()];
         Self {
@@ -795,8 +430,27 @@ fn pick<'a>(list: &'a [&'a str]) -> &'a str {
     list[rng.gen_range(0..list.len())]
 }
 
-fn pick_tricky() -> &'static TrickyTemplate {
+fn pick_tricky() -> &'static [Segment] {
     use rand::Rng;
-    let mut rng = rand::thread_rng();
-    &TRICKY_TEMPLATES[rng.gen_range(0..TRICKY_TEMPLATES.len())]
+    let bank = tricky_bank();
+    &bank[rand::thread_rng().gen_range(0..bank.len())]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tricky_bank_is_valid() {
+        let bank = tricky_bank();
+        assert!(bank.len() >= 50);
+        for segs in bank {
+            assert!(segs.iter().any(|s| matches!(s, Segment::Pinyin { focus: true, .. })));
+            for s in segs {
+                if let Segment::Pinyin { han, py, .. } = s {
+                    assert!(!py.is_empty() && py.bytes().all(|b| b.is_ascii_lowercase()), "{han}={py}");
+                }
+            }
+        }
+    }
 }
