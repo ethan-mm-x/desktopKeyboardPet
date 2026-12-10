@@ -35,6 +35,7 @@ impl AppState {
             mood: self.pet.mood.clone(),
             anim: self.pet.anim.clone(),
             accuracy_threshold: ACCURACY_THRESHOLD,
+            practicing: self.session.is_some(),
         }
     }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { PetSnapshot } from "../types";
 
@@ -7,20 +7,18 @@ import idle1 from "../assets/pet/idle/idle-1.png";
 import idle2 from "../assets/pet/idle/idle-2.png";
 import idle3 from "../assets/pet/idle/idle-3.png";
 import idle4 from "../assets/pet/idle/idle-4.png";
-import rise1 from "../assets/pet/rise/rise-1.png";
 import rise2 from "../assets/pet/rise/rise-2.png";
 import rise3 from "../assets/pet/rise/rise-3.png";
-import rise4 from "../assets/pet/rise/rise-4.png";
 import blink1 from "../assets/pet/blink/blink-1.png";
 import blink2 from "../assets/pet/blink/blink-2.png";
 
-// idle: closed-eye lie only (slow breath). blink open eyes only while hovering.
-const IDLE_FRAMES = [idle1, idle2, idle3, idle4];
-const RISE_FRAMES = [rise1, rise2, rise3, rise4];
-const EYE_CLOSED = blink2; // same as idle closed
+// lie = not typing; stand = practice session open
+const LIE_FRAMES = [idle1, idle2, idle3, idle4];
+const STAND_FRAMES = [rise2, rise3];
+const EYE_CLOSED = blink2;
 const EYE_OPEN = blink1;
 
-type AnimMode = "idle" | "rise" | "hover";
+type Pose = "lie" | "stand" | "hover";
 
 const props = defineProps<{
   pet: PetSnapshot;
@@ -34,27 +32,28 @@ const grassCount = computed(() =>
   Math.max(0, Math.min(props.pet.food, props.pet.foodCapacity || 12)),
 );
 
+const practicing = computed(() => Boolean(props.pet.practicing));
+
 const pointerOrigin = ref<{ x: number; y: number } | null>(null);
 const didDrag = ref(false);
+const lastOpenAt = ref(0);
 
-const mode = ref<AnimMode>("idle");
+const pose = ref<Pose>("lie");
 const frameIdx = ref(0);
 const hoverFrame = ref(EYE_CLOSED);
 const hovering = ref(false);
 
-let idleTimer: ReturnType<typeof setInterval> | null = null;
-let riseStepTimer: ReturnType<typeof setTimeout> | null = null;
-let riseWaitTimer: ReturnType<typeof setTimeout> | null = null;
+let breathTimer: ReturnType<typeof setInterval> | null = null;
 let hoverBlinkTimer: ReturnType<typeof setTimeout> | null = null;
 
 const frameSrc = computed(() => {
-  if (mode.value === "rise") {
-    return RISE_FRAMES[frameIdx.value % RISE_FRAMES.length];
+  if (practicing.value) {
+    return STAND_FRAMES[frameIdx.value % STAND_FRAMES.length];
   }
-  if (mode.value === "hover") {
+  if (pose.value === "hover") {
     return hoverFrame.value;
   }
-  return IDLE_FRAMES[frameIdx.value % IDLE_FRAMES.length];
+  return LIE_FRAMES[frameIdx.value % LIE_FRAMES.length];
 });
 
 function clearHoverBlink() {
@@ -64,135 +63,123 @@ function clearHoverBlink() {
   }
 }
 
-function clearTimers() {
-  if (idleTimer) {
-    clearInterval(idleTimer);
-    idleTimer = null;
-  }
-  clearHoverBlink();
-  if (riseStepTimer) {
-    clearTimeout(riseStepTimer);
-    riseStepTimer = null;
-  }
-  if (riseWaitTimer) {
-    clearTimeout(riseWaitTimer);
-    riseWaitTimer = null;
+function clearBreath() {
+  if (breathTimer) {
+    clearInterval(breathTimer);
+    breathTimer = null;
   }
 }
 
-function startIdleLoop() {
-  if (idleTimer) {
-    clearInterval(idleTimer);
-    idleTimer = null;
-  }
+function clearTimers() {
+  clearBreath();
   clearHoverBlink();
-  mode.value = "idle";
+}
+
+function startLieBreath() {
+  clearBreath();
+  clearHoverBlink();
+  pose.value = "lie";
   frameIdx.value = 0;
-  // slow breath among closed-eye frames — never open-eye blink here
-  idleTimer = setInterval(() => {
-    if (mode.value !== "idle") return;
-    frameIdx.value = (frameIdx.value + 1) % IDLE_FRAMES.length;
+  breathTimer = setInterval(() => {
+    if (practicing.value || pose.value !== "lie") return;
+    frameIdx.value = (frameIdx.value + 1) % LIE_FRAMES.length;
   }, 700);
+}
+
+function startStandBreath() {
+  clearBreath();
+  clearHoverBlink();
+  pose.value = "stand";
+  frameIdx.value = 0;
+  breathTimer = setInterval(() => {
+    if (!practicing.value) return;
+    frameIdx.value = (frameIdx.value + 1) % STAND_FRAMES.length;
+  }, 900);
 }
 
 function scheduleHoverBlink() {
   clearHoverBlink();
-  if (!hovering.value || mode.value === "rise") return;
-  // hold open eyes, then one quick close, then open again
+  if (!hovering.value || practicing.value) return;
   hoverFrame.value = EYE_OPEN;
   hoverBlinkTimer = setTimeout(() => {
-    if (!hovering.value || mode.value === "rise") return;
+    if (!hovering.value || practicing.value) return;
     hoverFrame.value = EYE_CLOSED;
     hoverBlinkTimer = setTimeout(() => {
-      if (!hovering.value || mode.value === "rise") return;
+      if (!hovering.value || practicing.value) return;
       hoverFrame.value = EYE_OPEN;
-      // next blink after a pause
-      hoverBlinkTimer = setTimeout(() => scheduleHoverBlink(), 1800 + Math.random() * 1600);
+      hoverBlinkTimer = setTimeout(
+        () => scheduleHoverBlink(),
+        1800 + Math.random() * 1600,
+      );
     }, 140);
   }, 900 + Math.random() * 900);
 }
 
-function playRiseOnce() {
-  // rising must not be blocked by hover
-  if (idleTimer) {
-    clearInterval(idleTimer);
-    idleTimer = null;
+function applyPracticePose() {
+  if (practicing.value) {
+    hovering.value = false;
+    startStandBreath();
+  } else if (hovering.value) {
+    pose.value = "hover";
+    clearBreath();
+    scheduleHoverBlink();
+  } else {
+    startLieBreath();
   }
-  clearHoverBlink();
-  if (riseStepTimer) {
-    clearTimeout(riseStepTimer);
-    riseStepTimer = null;
-  }
-  mode.value = "rise";
-  // rise frames: 0 lie → 1 lift → 2 stand → 3 settle/lie
-  frameIdx.value = 0;
-
-  const standHoldMs = 4500 + Math.random() * 2500;
-  const stepMs = 320;
-
-  const runStep = (nextIdx: number, delay: number) => {
-    riseStepTimer = setTimeout(() => {
-      riseStepTimer = null;
-      if (mode.value !== "rise") return;
-      frameIdx.value = nextIdx;
-      if (nextIdx === 1) {
-        runStep(2, stepMs);
-      } else if (nextIdx === 2) {
-        runStep(3, standHoldMs);
-      } else if (nextIdx === 3) {
-        if (hovering.value) {
-          mode.value = "hover";
-          scheduleHoverBlink();
-        } else {
-          startIdleLoop();
-        }
-        scheduleRise();
-      }
-    }, delay);
-  };
-
-  runStep(1, stepMs);
 }
 
-function scheduleRise() {
-  if (riseWaitTimer) clearTimeout(riseWaitTimer);
-  const wait = 3500 + Math.random() * 3000;
-  riseWaitTimer = setTimeout(() => {
-    playRiseOnce();
-  }, wait);
-}
+watch(practicing, () => {
+  applyPracticePose();
+});
 
 function onPetEnter() {
+  if (practicing.value) return;
   hovering.value = true;
-  if (mode.value === "rise") return;
-  if (idleTimer) {
-    clearInterval(idleTimer);
-    idleTimer = null;
-  }
-  mode.value = "hover";
+  clearBreath();
+  pose.value = "hover";
   scheduleHoverBlink();
 }
 
 function onPetLeave() {
   hovering.value = false;
   clearHoverBlink();
-  if (mode.value === "rise") return;
-  startIdleLoop();
+  if (practicing.value) return;
+  startLieBreath();
+}
+
+function openFeedOnce() {
+  const now = Date.now();
+  // ignore double-click / rapid re-entry that used to jam rise state
+  if (now - lastOpenAt.value < 600) return;
+  lastOpenAt.value = now;
+  emit("openFeed");
 }
 
 onMounted(() => {
-  startIdleLoop();
-  scheduleRise();
+  applyPracticePose();
 });
 
 onUnmounted(() => {
   clearTimers();
 });
 
+function clearDomSelection() {
+  const sel = window.getSelection?.();
+  if (sel && sel.rangeCount > 0) sel.removeAllRanges();
+}
+
 async function onStagePointerDown(e: PointerEvent) {
   if (e.button !== 0) return;
+  // stop WKWebView image/text selection highlight on click / double-click
+  e.preventDefault();
+  clearDomSelection();
   pointerOrigin.value = { x: e.clientX, y: e.clientY };
   didDrag.value = false;
+}
+
+function onStageDblClick(e: MouseEvent) {
+  e.preventDefault();
+  clearDomSelection();
 }
 
 async function onStagePointerMove(e: PointerEvent) {
@@ -213,9 +200,9 @@ async function onStagePointerMove(e: PointerEvent) {
 
 function onStagePointerUp(e: PointerEvent) {
   const target = e.target as HTMLElement;
-  const onPet = Boolean(target.closest(".pet-hit"));
+  const onPet = Boolean(target.closest(".pet"));
   if (pointerOrigin.value && !didDrag.value && onPet) {
-    emit("openFeed");
+    openFeedOnce();
   }
   pointerOrigin.value = null;
   didDrag.value = false;
@@ -224,7 +211,7 @@ function onStagePointerUp(e: PointerEvent) {
 function onPetKey(e: KeyboardEvent) {
   if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
-    emit("openFeed");
+    openFeedOnce();
   }
 }
 </script>
@@ -235,24 +222,24 @@ function onPetKey(e: KeyboardEvent) {
     @pointerdown="onStagePointerDown"
     @pointermove="onStagePointerMove"
     @pointerup="onStagePointerUp"
+    @dblclick="onStageDblClick"
+    @selectstart.prevent
+    @dragstart.prevent
   >
-    <div
-      class="pet-hit"
-      role="button"
-      tabindex="0"
-      aria-label="打开打字屯粮"
-      @keydown="onPetKey"
-    >
+    <div class="pet-hit" role="presentation">
       <div
         class="pet"
-        :class="[pet.anim, pet.mood]"
+        role="button"
+        tabindex="0"
+        aria-label="打开打字屯粮"
+        :class="[pet.anim, pet.mood, { practicing }]"
+        @keydown="onPetKey"
         @pointerenter="onPetEnter"
         @pointerleave="onPetLeave"
       >
         <img class="capy-frame" :src="frameSrc" alt="" draggable="false" />
       </div>
 
-      <!-- grass stack: in front of face (right side when facing right) -->
       <div class="grass-stack" aria-hidden="true">
         <svg
           v-for="n in grassCount"
@@ -296,6 +283,8 @@ function onPetKey(e: KeyboardEvent) {
   position: relative;
   overflow: hidden;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   background: transparent;
   font-family: "Nunito", "PingFang SC", "Hiragino Sans GB", sans-serif;
 }
@@ -306,8 +295,6 @@ function onPetKey(e: KeyboardEvent) {
   border: none;
   background: transparent;
   padding: 0;
-  cursor: pointer;
-  /* window chrome is pass-through; only .pet receives hover/click */
   pointer-events: none;
 }
 
@@ -355,6 +342,20 @@ function onPetKey(e: KeyboardEvent) {
   z-index: 1;
   pointer-events: auto;
   cursor: pointer;
+  outline: none !important;
+  border: none;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
+}
+
+.pet:focus,
+.pet:focus-visible,
+.pet:active {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .capy-frame {
@@ -364,12 +365,14 @@ function onPetKey(e: KeyboardEvent) {
   image-rendering: auto;
   pointer-events: none;
   user-select: none;
+  -webkit-user-select: none;
   -webkit-user-drag: none;
-  /* face right without regenerating sprites */
+  -webkit-touch-callout: none;
   transform: scaleX(-1);
+  outline: none;
 }
 
-.pet.eat {
+.pet.eat .capy-frame {
   animation: munch 0.45s ease-in-out 3;
 }
 
@@ -395,10 +398,10 @@ function onPetKey(e: KeyboardEvent) {
 @keyframes munch {
   0%,
   100% {
-    transform: translateY(0) scale(1);
+    transform: scaleX(-1) translateY(0) scale(1);
   }
   50% {
-    transform: translateY(3px) scale(1.03);
+    transform: scaleX(-1) translateY(3px) scale(1.03);
   }
 }
 </style>

@@ -219,6 +219,8 @@ pub struct PetSnapshot {
     pub mood: Mood,
     pub anim: String,
     pub accuracy_threshold: f64,
+    /// True while a typing practice session is open.
+    pub practicing: bool,
 }
 
 pub fn count_words(text: &str) -> u32 {

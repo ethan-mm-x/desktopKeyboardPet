@@ -37,7 +37,11 @@ async function tick() {
   pet.value = await invoke<PetSnapshot>("tick_pet");
 }
 
+let openingFeed = false;
+
 async function openFeed() {
+  if (openingFeed) return;
+  openingFeed = true;
   error.value = null;
   toast.value = null;
   try {
@@ -45,6 +49,8 @@ async function openFeed() {
     await refreshPet();
   } catch (e) {
     error.value = String(e);
+  } finally {
+    openingFeed = false;
   }
 }
 
@@ -234,6 +240,15 @@ body,
 
 .app.pet {
   background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+.app.pet * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
 }
 
 .loading,

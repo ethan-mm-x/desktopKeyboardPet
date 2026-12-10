@@ -19,6 +19,7 @@ export interface PetSnapshot {
   mood: Mood;
   anim: string;
   accuracyThreshold: number;
+  practicing: boolean;
 }
 
 export interface SegmentView {
