@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import VirtualKeyboard from "./VirtualKeyboard.vue";
 import type { PetSnapshot, PracticeBank, TypingView } from "../types";
 
@@ -20,6 +20,91 @@ let pressTimer: number | null = null;
 
 const accuracyPct = computed(() => Math.round(props.session.accuracy * 100));
 const progressPct = computed(() => Math.round(props.session.progress * 100));
+
+/** Typing speed: starts on first key of each segment, updates live while typing. */
+const speedStartedAt = ref<number | null>(null);
+const speedFrozenMs = ref<number | null>(null);
+const nowMs = ref(Date.now());
+let speedTick: number | null = null;
+
+function resetSpeed() {
+  speedStartedAt.value = null;
+  speedFrozenMs.value = null;
+  nowMs.value = Date.now();
+}
+
+function ensureSpeedStarted() {
+  if (speedStartedAt.value == null) {
+    speedStartedAt.value = Date.now();
+    speedFrozenMs.value = null;
+  }
+  nowMs.value = Date.now();
+}
+
+const elapsedMs = computed(() => {
+  if (speedFrozenMs.value != null) return speedFrozenMs.value;
+  if (speedStartedAt.value == null) return 0;
+  return Math.max(0, nowMs.value - speedStartedAt.value);
+});
+
+/** Average seconds per keyed character (incl. wrong). */
+const secPerChar = computed(() => {
+  const n = props.session.total;
+  if (n <= 0 || elapsedMs.value <= 0) return null;
+  return elapsedMs.value / n / 1000;
+});
+
+/** Correct characters per minute. */
+const cpm = computed(() => {
+  if (elapsedMs.value <= 0 || props.session.correct <= 0) return null;
+  return (props.session.correct * 60000) / elapsedMs.value;
+});
+
+const speedLabel = computed(() => {
+  if (cpm.value == null) return "—";
+  return `${Math.round(cpm.value)} 字/分`;
+});
+
+const speedSub = computed(() => {
+  if (secPerChar.value == null) return "开打后实时统计";
+  const secText =
+    secPerChar.value >= 10
+      ? secPerChar.value.toFixed(0)
+      : secPerChar.value.toFixed(2);
+  return `约 ${secText} 秒/字`;
+});
+
+// Watch primitives only — array getters recreate refs each run and reset every key.
+watch(
+  () => props.session.target,
+  () => resetSpeed(),
+);
+watch(
+  () => props.session.mode,
+  () => resetSpeed(),
+);
+
+watch(
+  () => props.session.total,
+  (total) => {
+    if (total > 0) {
+      ensureSpeedStarted();
+      if (!props.session.finished) {
+        speedFrozenMs.value = null;
+      }
+    }
+  },
+);
+
+watch(
+  () => props.session.finished,
+  (done) => {
+    if (done && speedStartedAt.value != null) {
+      speedFrozenMs.value = Date.now() - speedStartedAt.value;
+      nowMs.value = Date.now();
+    }
+  },
+);
 
 const showTabs = computed(
   () => props.session.mode === "feed" || props.session.mode === "tricky",
@@ -119,10 +204,18 @@ function onWindowKey(e: KeyboardEvent) {
   }
 }
 
-onMounted(() => window.addEventListener("keydown", onWindowKey));
+onMounted(() => {
+  window.addEventListener("keydown", onWindowKey);
+  speedTick = window.setInterval(() => {
+    if (speedStartedAt.value != null && speedFrozenMs.value == null) {
+      nowMs.value = Date.now();
+    }
+  }, 200);
+});
 onUnmounted(() => {
   window.removeEventListener("keydown", onWindowKey);
   if (pressTimer) window.clearTimeout(pressTimer);
+  if (speedTick) window.clearInterval(speedTick);
 });
 </script>
 
@@ -170,6 +263,11 @@ onUnmounted(() => {
         <span class="label">正确率</span>
         <div class="bar acc"><i :style="{ width: accuracyPct + '%' }" /></div>
         <strong>{{ accuracyPct }}%</strong>
+      </div>
+      <div class="stat speed">
+        <span class="label">速度</span>
+        <strong>{{ speedLabel }}</strong>
+        <span class="speed-sub">{{ speedSub }}</span>
       </div>
       <div class="stat food">
         <span class="label">小草</span>
@@ -227,7 +325,7 @@ onUnmounted(() => {
     <p v-else-if="session.finished" class="toast done">本段完成！可返回宠物。</p>
 
     <VirtualKeyboard
-      :expected-key="isTricky ? session.expectedKey : null"
+      :expected-key="null"
       :pressed-key="pressedKey"
       @key="onKey"
     />
@@ -305,7 +403,7 @@ h1 {
 
 .stats {
   display: grid;
-  grid-template-columns: 1.4fr 1.4fr 0.7fr;
+  grid-template-columns: 1.2fr 1.2fr 1fr 0.75fr;
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -321,12 +419,19 @@ h1 {
   padding: 10px 12px;
 }
 
-.stat.food {
-  grid-template-columns: auto auto;
+.stat.food,
+.stat.speed {
+  grid-template-columns: auto 1fr;
   justify-content: space-between;
 }
 
-.grass-prog {
+.stat.speed strong {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.grass-prog,
+.speed-sub {
   grid-column: 1 / -1;
   font-size: 11px;
   opacity: 0.7;
