@@ -211,7 +211,11 @@ function onPetKey(e: KeyboardEvent) {
       @pointerenter="onPetEnter"
       @pointerleave="onPetLeave"
     >
-      <!-- grass stack: left of pet, drawn in front -->
+      <div class="pet" :class="[pet.anim, pet.mood]">
+        <img class="capy-frame" :src="frameSrc" alt="" draggable="false" />
+      </div>
+
+      <!-- grass stack: in front of face (right side when facing right) -->
       <div class="grass-stack" aria-hidden="true">
         <svg
           v-for="n in grassCount"
@@ -244,10 +248,6 @@ function onPetKey(e: KeyboardEvent) {
           />
         </svg>
       </div>
-
-      <div class="pet" :class="[pet.anim, pet.mood]">
-        <img class="capy-frame" :src="frameSrc" alt="" draggable="false" />
-      </div>
     </div>
   </div>
 </template>
@@ -278,7 +278,7 @@ function onPetKey(e: KeyboardEvent) {
 
 .grass-stack {
   position: absolute;
-  left: 8px;
+  right: 6px;
   bottom: 18px;
   width: 32px;
   height: 120px;
@@ -288,7 +288,7 @@ function onPetKey(e: KeyboardEvent) {
 
 .grass {
   position: absolute;
-  left: 0;
+  right: 0;
   width: 28px;
   height: 34px;
   overflow: visible;
@@ -299,18 +299,18 @@ function onPetKey(e: KeyboardEvent) {
 .grass:nth-child(2n) {
   animation-duration: 2.8s;
   animation-delay: 0.2s;
-  left: 4px;
+  right: 4px;
 }
 
 .grass:nth-child(3n) {
   animation-duration: 2.1s;
   animation-delay: 0.35s;
-  left: -2px;
+  right: -2px;
 }
 
 .pet {
   position: absolute;
-  right: 4px;
+  left: 4px;
   bottom: 0;
   width: 152px;
   height: 132px;
@@ -328,6 +328,8 @@ function onPetKey(e: KeyboardEvent) {
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
+  /* face right without regenerating sprites */
+  transform: scaleX(-1);
 }
 
 .pet.eat {
