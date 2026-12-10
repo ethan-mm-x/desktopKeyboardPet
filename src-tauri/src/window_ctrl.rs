@@ -60,7 +60,8 @@ pub fn show_practice(app: &AppHandle) -> Result<(), String> {
     let _ = win.set_resizable(true);
     let _ = win.set_decorations(true);
     let _ = win.set_shadow(true);
-    let _ = win.set_always_on_top(true);
+    // 练习窗不要置顶，否则会干扰 macOS Cmd+Tab 切应用
+    let _ = win.set_always_on_top(false);
     win.set_size(Size::Logical(LogicalSize {
         width: PRACTICE_W,
         height: PRACTICE_H,
