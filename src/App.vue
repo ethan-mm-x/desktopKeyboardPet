@@ -48,17 +48,6 @@ async function openFeed() {
   }
 }
 
-async function cleanPoop(poopId: string) {
-  error.value = null;
-  toast.value = null;
-  try {
-    await invoke<PracticeStart>("enter_clean_practice", { poopId });
-    await refreshPet();
-  } catch (e) {
-    error.value = String(e);
-  }
-}
-
 let advancing = false;
 let advanceTimer: number | null = null;
 
@@ -120,15 +109,13 @@ async function onKey(key: string) {
   session.value = res.session;
   pet.value = res.pet;
   if (res.granted > 0) {
-    toast.value = `太棒了！粮仓 +${res.granted}`;
-  } else if (res.cleared) {
-    toast.value = "铲完啦，桌面清爽多了";
+    toast.value = `长出小草 +${res.granted}`;
   } else if (res.session.finished && res.grantReason === "accuracy_below_threshold") {
     toast.value = "正确率不够，自动下一段";
-  } else if (res.session.finished && res.grantReason === "daily_cap") {
-    toast.value = "今日粮食已达上限，继续练习";
+  } else if (res.session.finished && res.grantReason === "progress") {
+    toast.value = `再打一会儿就长草（${pet.value?.wordsProgress ?? 0}/${pet.value?.wordsPerGrass ?? 10}）`;
   } else if (res.session.finished && res.grantReason === "capacity") {
-    toast.value = "粮仓已满，继续练习";
+    toast.value = "小草已经叠满啦，继续练习";
   }
 
   if (res.session.finished && isContinuable(res.session.mode)) {
@@ -203,7 +190,6 @@ onUnmounted(() => {
       v-if="role === 'pet' && pet"
       :pet="pet"
       @open-feed="openFeed"
-      @clean-poop="cleanPoop"
     />
 
     <PracticePanel

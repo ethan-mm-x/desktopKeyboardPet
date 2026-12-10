@@ -28,24 +28,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   openFeed: [];
-  cleanPoop: [poopId: string];
 }>();
 
-const moodLabel = computed(() => {
-  switch (props.pet.mood) {
-    case "dirty":
-      return "有点脏…";
-    case "hungry":
-      return "饿饿的";
-    case "sleepy":
-      return "想吃点心";
-    default:
-      return "开开心心";
-  }
-});
-
-const foodPct = computed(() =>
-  Math.round((props.pet.food / Math.max(props.pet.foodCapacity, 1)) * 100),
+const grassCount = computed(() =>
+  Math.max(0, Math.min(props.pet.food, props.pet.foodCapacity || 12)),
 );
 
 const pointerOrigin = ref<{ x: number; y: number } | null>(null);
@@ -144,8 +130,6 @@ onUnmounted(() => {
 
 async function onStagePointerDown(e: PointerEvent) {
   if (e.button !== 0) return;
-  const target = e.target as HTMLElement;
-  if (target.closest(".no-drag")) return;
   pointerOrigin.value = { x: e.clientX, y: e.clientY };
   didDrag.value = false;
 }
@@ -191,14 +175,6 @@ function onPetKey(e: KeyboardEvent) {
     @pointermove="onStagePointerMove"
     @pointerup="onStagePointerUp"
   >
-    <div class="hud">
-      <div class="food-bar" title="粮仓">
-        <div class="food-fill" :style="{ width: foodPct + '%' }" />
-        <span class="food-text">粮 {{ pet.food }}/{{ pet.foodCapacity }}</span>
-      </div>
-      <div class="daily">今日 +{{ pet.foodEarnedToday }}/{{ pet.dailyFoodCap }}</div>
-    </div>
-
     <div
       class="pet-hit"
       role="button"
@@ -208,26 +184,43 @@ function onPetKey(e: KeyboardEvent) {
       @pointerenter="onPetEnter"
       @pointerleave="onPetLeave"
     >
+      <!-- grass stack: left of pet, drawn in front -->
+      <div class="grass-stack" aria-hidden="true">
+        <svg
+          v-for="n in grassCount"
+          :key="n"
+          class="grass"
+          :style="{ bottom: (n - 1) * 14 + 'px' }"
+          viewBox="0 0 28 36"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M14 34 C12 24 6 14 4 4"
+            fill="none"
+            stroke="#4f9a3a"
+            stroke-width="3.2"
+            stroke-linecap="round"
+          />
+          <path
+            d="M14 34 C14 22 16 12 18 3"
+            fill="none"
+            stroke="#6bbf4e"
+            stroke-width="2.8"
+            stroke-linecap="round"
+          />
+          <path
+            d="M14 34 C16 25 22 16 25 8"
+            fill="none"
+            stroke="#3f8530"
+            stroke-width="2.6"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+
       <div class="pet" :class="[pet.anim, pet.mood]">
         <img class="capy-frame" :src="frameSrc" alt="" draggable="false" />
       </div>
-    </div>
-
-    <p class="mood">{{ moodLabel }}</p>
-    <p class="hint">拖拽移动 · 点宠物练打字 · 点粑粑清理</p>
-
-    <div class="poops">
-      <button
-        v-for="(poop, i) in pet.poops"
-        :key="poop.id"
-        class="poop no-drag"
-        type="button"
-        :style="{ left: 28 + i * 52 + 'px' }"
-        @click.stop="emit('cleanPoop', poop.id)"
-        :aria-label="'清理粑粑'"
-      >
-        <span class="poop-blob" />
-      </button>
     </div>
   </div>
 </template>
@@ -243,65 +236,61 @@ function onPetKey(e: KeyboardEvent) {
   font-family: "Nunito", "PingFang SC", "Hiragino Sans GB", sans-serif;
 }
 
-.hud {
-  position: absolute;
-  top: 8px;
-  left: 10px;
-  right: 10px;
-  z-index: 5;
-  pointer-events: none;
-}
-
-.food-bar {
-  position: relative;
-  height: 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(120, 90, 60, 0.25);
-  overflow: hidden;
-}
-
-.food-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #f6b26b, #f4a261);
-  transition: width 0.3s ease;
-}
-
-.food-text {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 10px;
-  color: #5c4030;
-  font-weight: 700;
-}
-
-.daily {
-  margin-top: 4px;
-  font-size: 10px;
-  color: #6b4f3a;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-
 .pet-hit {
   position: absolute;
   left: 50%;
-  top: 48%;
+  top: 52%;
   transform: translate(-50%, -50%);
   border: none;
   background: transparent;
   padding: 0;
   cursor: pointer;
+  width: 200px;
+  height: 150px;
+}
+
+.grass-stack {
+  position: absolute;
+  left: 8px;
+  bottom: 18px;
+  width: 32px;
+  height: 120px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.grass {
+  position: absolute;
+  left: 0;
+  width: 28px;
+  height: 34px;
+  overflow: visible;
+  animation: grass-sway 2.4s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.grass:nth-child(2n) {
+  animation-duration: 2.8s;
+  animation-delay: 0.2s;
+  left: 4px;
+}
+
+.grass:nth-child(3n) {
+  animation-duration: 2.1s;
+  animation-delay: 0.35s;
+  left: -2px;
 }
 
 .pet {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
   width: 152px;
   height: 132px;
-  position: relative;
   display: grid;
   place-items: end center;
   transform-origin: 50% 90%;
+  z-index: 1;
 }
 
 .capy-frame {
@@ -318,77 +307,23 @@ function onPetKey(e: KeyboardEvent) {
   animation: munch 0.45s ease-in-out 3;
 }
 
-.pet.poop {
-  animation: squat 0.6s ease-in-out 2;
-}
-
-.pet.dirty .capy-frame {
-  filter: saturate(0.72) brightness(0.94);
-}
-
+.pet.dirty .capy-frame,
 .pet.hungry .capy-frame {
-  filter: saturate(1.05) brightness(1.02);
+  filter: saturate(0.85) brightness(0.96);
 }
 
 .pet.sleepy .capy-frame {
-  filter: brightness(0.96);
+  filter: brightness(0.97);
 }
 
-.mood {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 42px;
-  text-align: center;
-  margin: 0;
-  font-size: 12px;
-  color: #5c4030;
-  font-weight: 700;
-  pointer-events: none;
-}
-
-.hint {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 18px;
-  text-align: center;
-  margin: 0;
-  font-size: 10px;
-  color: rgba(92, 64, 48, 0.75);
-  pointer-events: none;
-}
-
-.poops {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 56px;
-  height: 36px;
-  pointer-events: none;
-}
-
-.poop {
-  position: absolute;
-  bottom: 0;
-  width: 34px;
-  height: 34px;
-  border: none;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.poop-blob {
-  display: block;
-  width: 26px;
-  height: 22px;
-  margin: 6px auto 0;
-  background: radial-gradient(circle at 40% 30%, #c48a5a, #8b5a2b);
-  border-radius: 50% 50% 45% 45%;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
-  animation: wiggle 1.8s ease-in-out infinite;
+@keyframes grass-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
 }
 
 @keyframes munch {
@@ -398,26 +333,6 @@ function onPetKey(e: KeyboardEvent) {
   }
   50% {
     transform: translateY(3px) scale(1.03);
-  }
-}
-
-@keyframes squat {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(6px) scale(1.02, 0.94);
-  }
-}
-
-@keyframes wiggle {
-  0%,
-  100% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(4deg);
   }
 }
 </style>

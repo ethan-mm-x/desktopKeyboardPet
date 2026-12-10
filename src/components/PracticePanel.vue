@@ -170,8 +170,9 @@ onUnmounted(() => {
         <strong>{{ accuracyPct }}%</strong>
       </div>
       <div class="stat food">
-        <span class="label">粮仓</span>
+        <span class="label">小草</span>
         <strong>{{ pet.food }}/{{ pet.foodCapacity }}</strong>
+        <span class="grass-prog">词 {{ pet.wordsProgress ?? 0 }}/{{ pet.wordsPerGrass ?? 10 }}</span>
       </div>
     </div>
 
@@ -321,6 +322,12 @@ h1 {
 .stat.food {
   grid-template-columns: auto auto;
   justify-content: space-between;
+}
+
+.grass-prog {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  opacity: 0.7;
 }
 
 .label {

@@ -5,7 +5,8 @@ mod window_ctrl;
 
 use chrono::Utc;
 use pet::{
-    ACCURACY_THRESHOLD, DAILY_FOOD_CAP, FOOD_CAPACITY, POOP_SOFT_CAP, PetSnapshot, PetState,
+    ACCURACY_THRESHOLD, DAILY_FOOD_CAP, FOOD_CAPACITY, POOP_SOFT_CAP, WORDS_PER_GRASS,
+    PetSnapshot, PetState, count_words,
 };
 use save::SaveData;
 use serde::Serialize;
@@ -27,7 +28,9 @@ impl AppState {
             food_capacity: FOOD_CAPACITY,
             food_earned_today: self.pet.food_earned_today,
             daily_food_cap: DAILY_FOOD_CAP,
-            poops: self.pet.poops.clone(),
+            words_progress: self.pet.words_progress,
+            words_per_grass: WORDS_PER_GRASS,
+            poops: Vec::new(),
             poop_soft_cap: POOP_SOFT_CAP,
             mood: self.pet.mood.clone(),
             anim: self.pet.anim.clone(),
@@ -89,7 +92,7 @@ fn get_pet_state(app: AppHandle, state: State<'_, Mutex<AppState>>) -> Result<Pe
 fn tick_pet(app: AppHandle, state: State<'_, Mutex<AppState>>) -> Result<PetSnapshot, String> {
     with_state(&state, |s| {
         s.pet.catch_up_and_tick(Utc::now());
-        if s.pet.anim == "eat" || s.pet.anim == "poop" {
+        if s.pet.anim == "eat" {
             s.pet.recompute_mood();
         }
         let _ = s.persist();
@@ -189,24 +192,20 @@ fn typing_key(
         let was_finished = session.finished;
         let view = session.handle_key(&key);
         let mut granted = 0u32;
-        let mut cleared = false;
+        let cleared = false;
         let mut grant_reason = None;
 
         if view.finished && !was_finished {
             match session.mode {
                 PracticeMode::Feed | PracticeMode::Tricky => {
-                    let grant = s.pet.grant_food_from_segment(view.accuracy);
+                    let words = count_words(&view.target);
+                    let grant = s.pet.grant_grass_from_words(view.accuracy, words);
                     granted = grant.granted;
                     grant_reason = Some(grant.reason);
                 }
                 PracticeMode::Clean => {
-                    if view.accuracy + f64::EPSILON >= ACCURACY_THRESHOLD {
-                        if let Some(id) = session.poop_id.clone() {
-                            cleared = s.pet.clear_poop(&id);
-                        }
-                    } else {
-                        grant_reason = Some("accuracy_below_threshold".into());
-                    }
+                    // Poop cleaning removed; clean mode no longer grants or clears.
+                    grant_reason = Some("clean_disabled".into());
                 }
             }
             let _ = s.persist();

@@ -12,6 +12,8 @@ export interface PetSnapshot {
   foodCapacity: number;
   foodEarnedToday: number;
   dailyFoodCap: number;
+  wordsProgress: number;
+  wordsPerGrass: number;
   poops: Poop[];
   poopSoftCap: number;
   mood: Mood;
