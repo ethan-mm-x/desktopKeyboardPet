@@ -150,16 +150,13 @@ const trickyBlocks = computed(() => {
       return {
         ...seg,
         showPy: false,
+        hasError: false,
         pyChars: [] as Array<{ ch: string; status: string }>,
       };
     }
     const py = seg.py ?? "";
     const typed = [...seg.typed];
-    // 所有汉字词都显示拼音；易错词和当前词才做逐键状态
     const pyChars = [...py].map((ch, i) => {
-      if (!seg.focus && !seg.active) {
-        return { ch, status: "pending" };
-      }
       const t = typed[i];
       let status = "pending";
       if (t !== undefined) {
@@ -169,7 +166,8 @@ const trickyBlocks = computed(() => {
       }
       return { ch, status };
     });
-    return { ...seg, showPy: Boolean(py), pyChars };
+    const hasError = pyChars.some((c) => c.status === "wrong");
+    return { ...seg, showPy: Boolean(py), hasError, pyChars };
   });
 });
 
@@ -306,7 +304,7 @@ onUnmounted(() => {
               >{{ pc.ch }}</span>
             </span>
             <span v-else class="py-spacer" aria-hidden="true">&nbsp;</span>
-            <span class="han" :class="{ muted: !seg.focus }">{{ seg.han }}</span>
+            <span class="han" :class="{ muted: !seg.focus, wrong: seg.hasError }">{{ seg.han }}</span>
           </span>
         </template>
       </div>
@@ -560,13 +558,18 @@ h1 {
   font-weight: 700;
 }
 
-.py-ch.correct {
+.cell.anchor .py-ch.correct {
   color: #2a9d8f;
 }
 
-.py-ch.wrong {
+.cell.anchor .py-ch.wrong {
   color: #e76f51;
-  text-decoration: underline wavy;
+  text-decoration: underline wavy #e76f51;
+}
+
+.han.wrong {
+  text-decoration: underline 2px #e76f51;
+  text-underline-offset: 5px;
 }
 
 .py-ch.caret {

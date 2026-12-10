@@ -37,8 +37,8 @@ pub struct TypingSession {
     pub segments: Vec<Segment>,
     /// Index of the current pinyin segment within `segments`
     pub active_seg: usize,
-    /// Typed length inside the active pinyin segment
-    pub active_typed: String,
+    /// Typed keys per segment (parallel to `segments`, literals stay empty)
+    pub seg_typed: Vec<String>,
     pub correct: u32,
     pub total: u32,
     pub finished: bool,
@@ -502,7 +502,7 @@ impl TypingSession {
             typed: String::new(),
             segments: Vec::new(),
             active_seg: 0,
-            active_typed: String::new(),
+            seg_typed: Vec::new(),
             correct: 0,
             total: 0,
             finished: false,
@@ -514,13 +514,14 @@ impl TypingSession {
         let template = pick_tricky();
         let (display, segments) = build_segments(template);
         let active_seg = first_pinyin_index(&segments);
+        let seg_typed = vec![String::new(); segments.len()];
         Self {
             mode: PracticeMode::Tricky,
             target: display,
             typed: String::new(),
             segments,
             active_seg,
-            active_typed: String::new(),
+            seg_typed,
             correct: 0,
             total: 0,
             finished: false,
@@ -536,7 +537,7 @@ impl TypingSession {
             typed: String::new(),
             segments: Vec::new(),
             active_seg: 0,
-            active_typed: String::new(),
+            seg_typed: Vec::new(),
             correct: 0,
             total: 0,
             finished: false,
@@ -599,18 +600,7 @@ impl TypingSession {
         } else {
             self.correct as f64 / self.total as f64
         };
-        let done_len: usize = self
-            .segments
-            .iter()
-            .enumerate()
-            .map(|(i, s)| match s {
-                Segment::Pinyin { py, .. } if i < self.active_seg => py.chars().count(),
-                Segment::Pinyin { .. } if i == self.active_seg => {
-                    self.active_typed.chars().count()
-                }
-                _ => 0,
-            })
-            .sum();
+        let done_len: usize = self.seg_typed.iter().map(|t| t.chars().count()).sum();
         let total_py = pinyin_total_len(&self.segments).max(1);
         let progress = (done_len as f64 / total_py as f64).min(1.0);
 
@@ -633,10 +623,10 @@ impl TypingSession {
                     });
                 }
                 Segment::Pinyin { han, py, focus } => {
-                    let (typed, status, active) = if i < self.active_seg {
-                        (py.clone(), "done".into(), false)
+                    let t = self.seg_typed[i].clone();
+                    let (status, active) = if i < self.active_seg {
+                        ("done".into(), false)
                     } else if i == self.active_seg {
-                        let t = self.active_typed.clone();
                         let status = if self.finished {
                             "done".into()
                         } else {
@@ -649,16 +639,16 @@ impl TypingSession {
                             }
                             expected_key = py.chars().nth(t.chars().count()).map(|c| c.to_string());
                         }
-                        (t, status, !self.finished)
+                        (status, !self.finished)
                     } else {
-                        (String::new(), "pending".into(), false)
+                        ("pending".into(), false)
                     };
                     segment_views.push(SegmentView {
                         kind: "pinyin".into(),
                         text: han.clone(),
                         han: Some(han.clone()),
                         py: Some(py.clone()),
-                        typed,
+                        typed: t,
                         status,
                         active,
                         focus: *focus,
@@ -670,8 +660,8 @@ impl TypingSession {
         TypingView {
             mode: self.mode,
             target: self.target.clone(),
-            typed: self.active_typed.clone(),
-            caret: self.active_typed.chars().count(),
+            typed: self.seg_typed[self.active_seg].clone(),
+            caret: self.seg_typed[self.active_seg].chars().count(),
             correct: self.correct,
             total: self.total,
             accuracy,
@@ -738,12 +728,14 @@ impl TypingSession {
             return;
         };
 
+        let typed = &mut self.seg_typed[self.active_seg];
+
         if key == "Backspace" {
-            if let Some(ch) = self.active_typed.pop() {
+            if let Some(ch) = typed.pop() {
                 if self.total > 0 {
                     self.total -= 1;
                 }
-                let idx = self.active_typed.chars().count();
+                let idx = typed.chars().count();
                 if let Some(expected) = py.chars().nth(idx) {
                     if ch == expected && self.correct > 0 {
                         self.correct -= 1;
@@ -763,7 +755,7 @@ impl TypingSession {
             return;
         }
 
-        let idx = self.active_typed.chars().count();
+        let idx = typed.chars().count();
         if idx >= py.chars().count() {
             return;
         }
@@ -772,13 +764,12 @@ impl TypingSession {
         if input == expected {
             self.correct += 1;
         }
-        self.active_typed.push(input);
+        typed.push(input);
 
-        if self.active_typed.chars().count() >= py.chars().count() {
+        if typed.chars().count() >= py.chars().count() {
             // move to next pinyin anchor
             if let Some(next) = next_pinyin_index(&self.segments, self.active_seg) {
                 self.active_seg = next;
-                self.active_typed.clear();
             } else {
                 self.finished = true;
             }
