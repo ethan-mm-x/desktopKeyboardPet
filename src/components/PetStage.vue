@@ -42,6 +42,7 @@ const frameIdx = ref(0);
 const hovering = ref(false);
 
 let tickTimer: ReturnType<typeof setInterval> | null = null;
+let riseStepTimer: ReturnType<typeof setTimeout> | null = null;
 let riseWaitTimer: ReturnType<typeof setTimeout> | null = null;
 
 const frameSrc = computed(() => {
@@ -58,6 +59,10 @@ function clearTimers() {
   if (tickTimer) {
     clearInterval(tickTimer);
     tickTimer = null;
+  }
+  if (riseStepTimer) {
+    clearTimeout(riseStepTimer);
+    riseStepTimer = null;
   }
   if (riseWaitTimer) {
     clearTimeout(riseWaitTimer);
@@ -81,22 +86,44 @@ function playRiseOnce() {
     scheduleRise();
     return;
   }
-  if (tickTimer) clearInterval(tickTimer);
+  if (tickTimer) {
+    clearInterval(tickTimer);
+    tickTimer = null;
+  }
+  if (riseStepTimer) {
+    clearTimeout(riseStepTimer);
+    riseStepTimer = null;
+  }
   mode.value = "rise";
+  // rise frames: 0 lie → 1 lift → 2 stand → 3 settle/lie
   frameIdx.value = 0;
-  tickTimer = setInterval(() => {
-    if (frameIdx.value >= RISE_FRAMES.length - 1) {
-      startIdleLoop();
-      scheduleRise();
-      return;
-    }
-    frameIdx.value += 1;
-  }, 280);
+
+  const standHoldMs = 4500 + Math.random() * 2500; // stay up ~4.5–7s
+  const stepMs = 320;
+
+  const runStep = (nextIdx: number, delay: number) => {
+    riseStepTimer = setTimeout(() => {
+      riseStepTimer = null;
+      if (mode.value !== "rise") return;
+      frameIdx.value = nextIdx;
+      if (nextIdx === 1) {
+        runStep(2, stepMs);
+      } else if (nextIdx === 2) {
+        runStep(3, standHoldMs);
+      } else if (nextIdx === 3) {
+        startIdleLoop();
+        scheduleRise();
+      }
+    }, delay);
+  };
+
+  runStep(1, stepMs);
 }
 
 function scheduleRise() {
   if (riseWaitTimer) clearTimeout(riseWaitTimer);
-  const wait = 9000 + Math.random() * 7000;
+  // shorter lie time between stands: ~3.5–6.5s
+  const wait = 3500 + Math.random() * 3000;
   riseWaitTimer = setTimeout(() => {
     playRiseOnce();
   }, wait);
