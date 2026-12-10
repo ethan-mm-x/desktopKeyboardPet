@@ -1,0 +1,15 @@
+/* Placeholder sprite-sheet stand-in.
+   Real sheets can replace PetStage CSS pet later. */
+
+.pet-sheet-idle {
+  animation: pet-sheet-step 0.8s steps(4) infinite;
+}
+
+@keyframes pet-sheet-step {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -480px 0;
+  }
+}

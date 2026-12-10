@@ -1,0 +1,456 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import VirtualKeyboard from "./VirtualKeyboard.vue";
+import type { PetSnapshot, PracticeBank, TypingView } from "../types";
+
+const props = defineProps<{
+  session: TypingView;
+  pet: PetSnapshot;
+  toast?: string | null;
+}>();
+
+const emit = defineEmits<{
+  key: [value: string];
+  exit: [];
+  switchBank: [bank: PracticeBank];
+}>();
+
+const pressedKey = ref<string | null>(null);
+let pressTimer: number | null = null;
+
+const accuracyPct = computed(() => Math.round(props.session.accuracy * 100));
+const progressPct = computed(() => Math.round(props.session.progress * 100));
+
+const showTabs = computed(
+  () => props.session.mode === "feed" || props.session.mode === "tricky",
+);
+
+const title = computed(() => {
+  switch (props.session.mode) {
+    case "tricky":
+      return "易错强化";
+    case "clean":
+      return "打字铲粑粑";
+    default:
+      return "打字屯粮";
+  }
+});
+
+const isTricky = computed(() => props.session.mode === "tricky");
+
+const chars = computed(() => {
+  if (isTricky.value) return [];
+  const target = [...props.session.target];
+  const typed = [...props.session.typed];
+  return target.map((ch, i) => {
+    const t = typed[i];
+    let status: "pending" | "correct" | "wrong" | "caret" = "pending";
+    if (t !== undefined) {
+      status = t === ch ? "correct" : "wrong";
+    } else if (i === typed.length) {
+      status = "caret";
+    }
+    return {
+      ch: ch === " " ? "\u00A0" : ch,
+      raw: ch,
+      status,
+      isSpace: ch === " ",
+    };
+  });
+});
+
+const trickyBlocks = computed(() => {
+  return props.session.segments.map((seg) => {
+    if (seg.kind === "literal") {
+      return { ...seg, pyChars: [] as Array<{ ch: string; status: string }> };
+    }
+    const py = seg.py ?? "";
+    const typed = [...seg.typed];
+    const pyChars = [...py].map((ch, i) => {
+      const t = typed[i];
+      let status = "pending";
+      if (t !== undefined) {
+        status = t === ch ? "correct" : "wrong";
+      } else if (seg.active && i === typed.length) {
+        status = "caret";
+      }
+      return { ch, status };
+    });
+    return { ...seg, pyChars };
+  });
+});
+
+function flash(key: string) {
+  pressedKey.value = key === " " ? " " : key;
+  if (pressTimer) window.clearTimeout(pressTimer);
+  pressTimer = window.setTimeout(() => {
+    pressedKey.value = null;
+  }, 120);
+}
+
+function onKey(key: string) {
+  flash(key);
+  emit("key", key);
+}
+
+function onWindowKey(e: KeyboardEvent) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === "Escape") {
+    emit("exit");
+    return;
+  }
+  if (e.key === "Backspace") {
+    e.preventDefault();
+    onKey("Backspace");
+    return;
+  }
+  if (e.key.length === 1) {
+    e.preventDefault();
+    onKey(e.key);
+  }
+}
+
+onMounted(() => window.addEventListener("keydown", onWindowKey));
+onUnmounted(() => {
+  window.removeEventListener("keydown", onWindowKey);
+  if (pressTimer) window.clearTimeout(pressTimer);
+});
+</script>
+
+<template>
+  <div class="panel">
+    <header class="top">
+      <div>
+        <h1>{{ title }}</h1>
+        <p class="sub">
+          正确率 ≥ {{ Math.round(pet.accuracyThreshold * 100) }}% 才结算
+          <span v-if="isTricky"> · 请用英文键盘敲拼音</span>
+        </p>
+      </div>
+      <button class="ghost" type="button" @click="emit('exit')">返回宠物</button>
+    </header>
+
+    <div v-if="showTabs" class="tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        :class="{ on: session.mode === 'feed' }"
+        @click="emit('switchBank', 'daily')"
+      >
+        日常
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        :class="{ on: session.mode === 'tricky' }"
+        @click="emit('switchBank', 'tricky')"
+      >
+        易错
+      </button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="label">进度</span>
+        <div class="bar"><i :style="{ width: progressPct + '%' }" /></div>
+        <strong>{{ progressPct }}%</strong>
+      </div>
+      <div class="stat">
+        <span class="label">正确率</span>
+        <div class="bar acc"><i :style="{ width: accuracyPct + '%' }" /></div>
+        <strong>{{ accuracyPct }}%</strong>
+      </div>
+      <div class="stat food">
+        <span class="label">粮仓</span>
+        <strong>{{ pet.food }}/{{ pet.foodCapacity }}</strong>
+      </div>
+    </div>
+
+    <div v-if="!isTricky" class="prompt" aria-live="polite">
+      <span
+        v-for="(c, i) in chars"
+        :key="i"
+        class="ch"
+        :class="[c.status, { space: c.isSpace }]"
+      >{{ c.ch }}</span>
+    </div>
+
+    <div v-else class="prompt tricky" aria-live="polite">
+      <template v-for="(seg, i) in trickyBlocks" :key="i">
+        <span v-if="seg.kind === 'literal'" class="literal">{{ seg.text }}</span>
+        <span
+          v-else
+          class="anchor"
+          :class="[seg.status, { active: seg.active }]"
+        >
+          <span class="han">{{ seg.han }}</span>
+          <span class="py-row">
+            <span
+              v-for="(pc, j) in seg.pyChars"
+              :key="j"
+              class="py-ch"
+              :class="pc.status"
+            >{{ pc.ch }}</span>
+          </span>
+        </span>
+      </template>
+      <p v-if="session.hintPinyin" class="hint-py">
+        当前：{{ session.hintPinyin }}
+      </p>
+    </div>
+
+    <p v-if="toast" class="toast">{{ toast }}</p>
+    <p
+      v-else-if="session.finished && (session.mode === 'feed' || session.mode === 'tricky')"
+      class="toast done"
+    >
+      本段完成，即将进入下一段…
+    </p>
+    <p v-else-if="session.finished" class="toast done">本段完成！可返回宠物。</p>
+
+    <VirtualKeyboard
+      :expected-key="session.expectedKey"
+      :pressed-key="pressedKey"
+      @key="onKey"
+    />
+  </div>
+</template>
+
+<style scoped>
+.panel {
+  min-height: 100%;
+  padding: 18px 22px 28px;
+  box-sizing: border-box;
+  overflow: auto;
+  background:
+    radial-gradient(1200px 400px at 20% -10%, #ffe8d6 0%, transparent 55%),
+    linear-gradient(180deg, #fffaf4, #ffeede);
+  color: #4a3428;
+  font-family: "Nunito", "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.ghost {
+  border: 1px solid rgba(140, 100, 70, 0.3);
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+  color: #4a3428;
+  font-weight: 700;
+}
+
+.tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(180, 120, 80, 0.18);
+}
+
+.tab {
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-weight: 800;
+  color: #8d6e5a;
+  cursor: pointer;
+}
+
+.tab.on {
+  background: #fff;
+  color: #4a3428;
+  box-shadow: 0 1px 0 rgba(140, 100, 70, 0.2);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1.4fr 1.4fr 0.7fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(180, 120, 80, 0.18);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.stat.food {
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+}
+
+.label {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(180, 120, 80, 0.15);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f6b26b, #f4a261);
+}
+
+.bar.acc i {
+  background: linear-gradient(90deg, #8ecae6, #219ebc);
+}
+
+.prompt {
+  min-height: 72px;
+  margin-bottom: 12px;
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid rgba(180, 120, 80, 0.2);
+  font-size: 28px;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  font-family: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.prompt.tricky {
+  font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
+  font-size: 26px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+.literal {
+  color: #a38b78;
+}
+
+.anchor {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: bottom;
+  margin: 0 2px;
+  padding: 2px 4px 4px;
+  border-radius: 10px;
+  border: 1px dashed transparent;
+}
+
+.anchor.active {
+  background: rgba(244, 162, 97, 0.18);
+  border-color: rgba(244, 162, 97, 0.55);
+}
+
+.anchor.done .han {
+  color: #2a9d8f;
+}
+
+.han {
+  font-weight: 800;
+  color: #4a3428;
+}
+
+.py-row {
+  display: inline-flex;
+  gap: 1px;
+  font-family: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.1;
+  margin-top: 2px;
+}
+
+.py-ch {
+  color: #b08968;
+}
+
+.py-ch.correct {
+  color: #2a9d8f;
+}
+
+.py-ch.wrong {
+  color: #e76f51;
+  text-decoration: underline wavy;
+}
+
+.py-ch.caret {
+  background: rgba(244, 162, 97, 0.4);
+  border-radius: 3px;
+}
+
+.hint-py {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #b56a2b;
+  font-family: "IBM Plex Mono", Menlo, monospace;
+}
+
+.ch.space {
+  display: inline-block;
+  min-width: 0.55em;
+}
+
+.ch.correct {
+  color: #2a9d8f;
+}
+
+.ch.wrong {
+  color: #e76f51;
+  text-decoration: underline wavy;
+}
+
+.ch.caret {
+  background: rgba(244, 162, 97, 0.35);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(244, 162, 97, 0.5);
+}
+
+.ch.pending {
+  color: #8d6e5a;
+}
+
+.toast {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #b56a2b;
+}
+
+.toast.done {
+  color: #2a9d8f;
+}
+</style>

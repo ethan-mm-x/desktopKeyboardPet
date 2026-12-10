@@ -1,0 +1,28 @@
+[package]
+name = "desktop-keyboard-pet"
+version = "0.1.0"
+description = "Desktop Keyboard Pet - typing practice desktop pet for Mac"
+authors = ["mengfanxu"]
+edition = "2021"
+
+[lib]
+name = "desktop_keyboard_pet_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+rand = "0.8"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
