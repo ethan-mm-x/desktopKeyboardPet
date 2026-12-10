@@ -58,7 +58,7 @@ let advancing = false;
 let advanceTimer: number | null = null;
 
 function isContinuable(mode: string | undefined) {
-  return mode === "feed" || mode === "tricky";
+  return mode === "feed" || mode === "tricky" || mode === "words";
 }
 
 async function advanceSegment() {

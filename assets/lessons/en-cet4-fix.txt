@@ -1,0 +1,503 @@
+# 四级词书人工校正释义，优先于 ECDICT 自动释义。
+# 格式：单词 释义（单词后用空格分隔）。原则：常用义在前，最多两种词性，尽量简短。
+
+state n. 国家，州，状态；v. 陈述
+might aux. 可能，也许；n. 力量
+part n. 部分，角色；v. 分开
+against prep. 反对，倚靠
+system n. 系统，制度
+program n. 节目，程序，计划
+government n. 政府
+point n. 点，要点，观点；v. 指向
+happen v. 发生，碰巧
+area n. 地区，领域，面积
+national a. 国家的，全国的
+fact n. 事实
+business n. 生意，商业，事务
+issue n. 问题，（报刊的）一期；v. 发布
+provide v. 提供
+power n. 力量，权力，电力
+line n. 线，行，排
+political a. 政治的
+lose v. 失去，丢失，输
+however adv. 然而，无论如何
+law n. 法律，定律
+include v. 包括
+continue v. 继续
+later adv. 后来，以后
+community n. 社区，团体
+least a. 最少的；adv. 最少
+president n. 总统，校长，总裁
+real a. 真实的，真正的
+team n. 队，组
+kid n. 小孩；v. 开玩笑
+lead v. 领导，带领，导致
+social a. 社会的，社交的
+follow v. 跟随，遵循
+create v. 创造，创建
+public a. 公共的，公众的；n. 公众
+level n. 水平，级别；a. 平的
+allow v. 允许
+add v. 增加，添加
+art n. 艺术，美术
+war n. 战争
+history n. 历史
+within prep. 在……之内
+result n. 结果；v. 导致
+win v. 赢，获胜
+research n. 研究；v. 研究
+guy n. 家伙，伙计
+force n. 力量，武力；v. 强迫
+offer v. 提供，出价；n. 报价
+education n. 教育
+although conj. 虽然，尽管
+toward prep. 朝向，对于
+policy n. 政策，方针
+process n. 过程；v. 处理
+consider v. 考虑，认为
+appear v. 出现，似乎
+actually adv. 实际上
+probably adv. 大概，很可能
+human n. 人类；a. 人的
+sense n. 感觉，意义；v. 感到
+nation n. 国家，民族
+interest n. 兴趣，利息；v. 使感兴趣
+death n. 死亡
+course n. 课程，过程
+experience n. 经验，经历；v. 经历
+reach v. 到达，伸手够到
+local a. 当地的，局部的
+kill v. 杀死，消磨
+remain v. 保持，剩余
+effect n. 影响，效果
+control v. 控制；n. 控制
+perhaps adv. 也许
+former a. 以前的，前者的
+major a. 主要的；n. 专业
+require v. 需要，要求
+role n. 角色，作用
+economic a. 经济的
+effort n. 努力
+rate n. 比率，速度；v. 评价
+drug n. 药，毒品
+leader n. 领导者，领袖
+voice n. 声音，嗓音
+whole a. 整个的；n. 整体
+police n. 警察
+finally adv. 最后，终于
+military a. 军事的；n. 军队
+less a. 更少的；adv. 较少地
+decision n. 决定
+explain v. 解释，说明
+view n. 观点，景色；v. 看待
+relationship n. 关系
+federal a. 联邦的
+difference n. 差异，不同
+value n. 价值；v. 重视
+international a. 国际的
+action n. 行动，行为
+model n. 模型，模特，榜样
+society n. 社会
+tax n. 税；v. 征税
+director n. 主任，导演，董事
+position n. 位置，职位，立场
+player n. 运动员，选手，播放器
+especially adv. 尤其，特别
+record n. 记录，唱片；v. 记录，录制
+special a. 特别的，专门的
+space n. 空间，太空
+support v. 支持，支撑；n. 支持
+event n. 事件，活动
+official a. 官方的；n. 官员
+couple n. 一对，夫妻
+site n. 地点，网站
+project n. 项目，工程；v. 投射
+hit v. 打，击中；n. 热门
+base n. 基础，基地；v. 以……为基础
+activity n. 活动
+court n. 法院，球场
+produce v. 生产，产生
+oil n. 油，石油
+situation n. 情况，形势
+industry n. 工业，行业
+figure n. 数字，人物，身材；v. 认为
+image n. 形象，图像
+phone n. 电话；v. 打电话
+data n. 数据，资料
+recent a. 最近的
+describe v. 描述
+product n. 产品
+patient a. 耐心的；n. 病人
+test n. 测试，考试；v. 测试
+movie n. 电影
+certain a. 确定的，某个
+personal a. 个人的，私人的
+technology n. 技术
+step n. 步，步骤；v. 迈步
+type n. 类型；v. 打字
+attention n. 注意，注意力
+republican a. 共和国的；n. 共和党人
+organization n. 组织，机构
+source n. 来源，源头
+choose v. 选择
+cause n. 原因；v. 导致
+century n. 世纪
+evidence n. 证据
+culture n. 文化
+billion num. 十亿
+chance n. 机会，可能性
+energy n. 能量，精力
+realize v. 意识到，实现
+period n. 时期，句号
+available a. 可用的，可获得的
+likely a. 可能的；adv. 很可能
+opportunity n. 机会
+term n. 术语，学期，期限
+condition n. 条件，状况
+choice n. 选择
+rule n. 规则；v. 统治
+administration n. 管理，政府
+congress n. 国会，代表大会
+campaign n. 运动，活动，战役
+material n. 材料，物质
+population n. 人口
+economy n. 经济，节约
+medical a. 医学的，医疗的
+church n. 教堂
+risk n. 风险；v. 冒险
+current a. 当前的；n. 水流，电流
+involve v. 涉及，包含
+behavior n. 行为，举止
+anyone pron. 任何人
+increase v. 增加；n. 增长
+security n. 安全，保障
+board n. 木板，董事会；v. 登机
+seek v. 寻找，寻求
+officer n. 官员，警官，军官
+private a. 私人的，私下的
+deal n. 交易；v. 处理
+performance n. 表现，表演，性能
+fight v. 打架，战斗；n. 战斗
+top n. 顶部；a. 最高的
+goal n. 目标，球门，进球
+author n. 作者，作家
+represent v. 代表，表示
+focus v. 集中；n. 焦点
+drop v. 落下，放弃；n. 滴
+blood n. 血，血液
+upon prep. 在……上
+agency n. 代理机构，中介
+nature n. 自然，本性
+color n. 颜色；v. 给……上色
+recently adv. 最近
+reduce v. 减少，降低
+movement n. 运动，动作
+enter v. 进入，输入
+common a. 常见的，共同的
+share v. 分享，共享；n. 份额，股份
+natural a. 自然的，天生的
+race n. 比赛，种族；v. 赛跑
+concern n. 关心，担忧；v. 涉及
+series n. 系列，连续
+significant a. 重要的，显著的
+response n. 回答，反应
+rise v. 上升，升起；n. 增长
+factor n. 因素
+decade n. 十年
+article n. 文章，物品，冠词
+shoot v. 射击，拍摄
+save v. 救，节省，保存
+artist n. 艺术家，画家
+scene n. 场景，现场
+stock n. 库存，股票
+career n. 职业，事业
+despite prep. 尽管
+central a. 中心的，中央的
+thus adv. 因此，这样
+treatment n. 治疗，对待
+beyond prep. 超出，在……那边
+exactly adv. 确切地，正是
+protect v. 保护
+approach n. 方法；v. 接近
+fund n. 基金，资金
+serious a. 严重的，严肃的
+occur v. 发生，想到
+media n. 媒体
+sign n. 标志，迹象；v. 签名
+thought n. 想法，思想
+list n. 清单，名单；v. 列出
+individual a. 个人的，单独的；n. 个人
+quality n. 质量，品质
+pressure n. 压力
+accept v. 接受，认可
+resource n. 资源
+identify v. 识别，确认
+determine v. 决定，确定
+prepare v. 准备
+disease n. 疾病
+whatever pron. 无论什么
+success n. 成功
+argue v. 争论，主张
+recognize v. 认出，承认
+particularly adv. 特别，尤其
+amount n. 数量，总额
+ability n. 能力
+staff n. 全体员工
+indicate v. 表明，指出
+character n. 性格，角色，字符
+growth n. 增长，成长
+loss n. 损失，丢失
+degree n. 程度，度数，学位
+wonder v. 想知道；n. 奇迹
+attack v. 攻击；n. 攻击
+region n. 地区，区域
+training n. 训练，培训
+pretty adv. 相当；a. 漂亮的
+trade n. 贸易；v. 交易
+election n. 选举
+physical a. 身体的，物理的
+lay v. 放置，下蛋
+general a. 一般的，总体的；n. 将军
+feeling n. 感觉，感情
+standard n. 标准；a. 标准的
+message n. 消息，信息
+analysis n. 分析
+benefit n. 好处，利益；v. 受益
+sex n. 性别，性
+lawyer n. 律师
+section n. 部分，章节
+skill n. 技能，技巧
+professor n. 教授
+operation n. 手术，操作，运作
+financial a. 金融的，财务的
+crime n. 犯罪，罪行
+stage n. 阶段，舞台
+compare v. 比较，比作
+authority n. 权威，权力，当局
+design n. 设计；v. 设计
+sort n. 种类；v. 分类
+act v. 行动，表演；n. 行为
+knowledge n. 知识
+gun n. 枪
+strategy n. 策略，战略
+clearly adv. 清楚地，显然
+indeed adv. 的确，确实
+truth n. 真相，事实
+democratic a. 民主的
+environment n. 环境
+various a. 各种各样的
+rather adv. 相当，宁愿
+executive n. 主管，经理；a. 执行的
+prove v. 证明
+hang v. 悬挂
+entire a. 整个的，全部的
+rock n. 岩石，摇滚；v. 摇动
+claim v. 声称，索取；n. 要求
+remove v. 移除，去掉
+network n. 网络
+legal a. 法律的，合法的
+religious a. 宗教的
+cold a. 冷的；n. 感冒
+final a. 最后的；n. 决赛
+main a. 主要的
+memory n. 记忆，内存
+cell n. 细胞，小房间
+establish v. 建立，确立
+trial n. 审判，试验
+expert n. 专家；a. 熟练的
+firm n. 公司；a. 坚定的，牢固的
+management n. 管理，经营
+avoid v. 避免
+imagine v. 想象
+huge a. 巨大的
+theory n. 理论
+impact n. 影响，冲击
+respond v. 回应，作出反应
+statement n. 声明，陈述
+maintain v. 维持，维修，坚持
+charge n. 费用，指控；v. 收费，充电
+popular a. 流行的，受欢迎的
+traditional a. 传统的
+onto prep. 到……上
+reveal v. 揭示，透露
+direction n. 方向，指导
+weapon n. 武器
+employee n. 雇员，员工
+contain v. 包含，容纳
+peace n. 和平，平静
+pain n. 疼痛，痛苦
+apply v. 申请，应用
+measure v. 测量；n. 措施
+shake v. 摇动，握手
+interview n. 面试，采访；v. 面试
+manage v. 管理，设法做到
+particular a. 特别的，特定的
+camera n. 照相机，摄像机
+structure n. 结构，建筑
+politics n. 政治
+perform v. 表演，执行
+suddenly adv. 突然
+discover v. 发现
+candidate n. 候选人，考生
+production n. 生产，产量
+treat v. 对待，治疗；n. 款待
+affect v. 影响，感动
+inside prep. 在……里面；n. 内部
+conference n. 会议
+unit n. 单位，单元
+style n. 风格，样式
+adult n. 成年人；a. 成年的
+range n. 范围，系列
+edge n. 边缘，优势
+specific a. 具体的，特定的
+writer n. 作家，作者
+throughout prep. 遍及，贯穿
+challenge n. 挑战；v. 挑战
+fear n. 恐惧；v. 害怕
+shoulder n. 肩膀
+institution n. 机构，制度
+dream n. 梦，梦想；v. 做梦
+bar n. 酒吧，条，栏
+property n. 财产，房产，属性
+improve v. 改进，提高
+stuff n. 东西，材料
+detail n. 细节
+method n. 方法
+magazine n. 杂志
+reflect v. 反映，反射，反思
+sexual a. 性的
+heat n. 热，热度；v. 加热
+marriage n. 婚姻
+tough a. 艰难的，坚韧的
+purpose n. 目的，用途
+exist v. 存在
+pattern n. 模式，图案
+skin n. 皮肤
+agent n. 代理人，特工
+owner n. 主人，物主
+gas n. 气体，汽油
+generation n. 一代人，产生
+commercial a. 商业的；n. 广告
+address n. 地址，演讲；v. 处理，致辞
+cancer n. 癌症
+item n. 项目，物品
+reality n. 现实
+coach n. 教练，长途汽车
+yard n. 院子，码
+violence n. 暴力
+total a. 总的；n. 总数
+tend v. 倾向于，照料
+investment n. 投资
+discussion n. 讨论
+finger n. 手指
+notice v. 注意到；n. 通知
+collection n. 收藏，收集
+task n. 任务
+partner n. 伙伴，合伙人
+positive a. 积极的，肯定的
+civil a. 公民的，民用的
+consumer n. 消费者
+shot n. 射击，镜头，投篮
+budget n. 预算
+painting n. 画，绘画
+scientist n. 科学家
+safe a. 安全的；n. 保险箱
+capital n. 首都，资本，大写字母
+victim n. 受害者
+threat n. 威胁
+responsibility n. 责任
+score n. 得分，分数；v. 得分
+account n. 账户，解释；v. 解释
+audience n. 观众，听众
+vote v. 投票；n. 选票
+relate v. 联系，讲述
+debate n. 辩论；v. 辩论
+prevent v. 阻止，预防
+citizen n. 公民，市民
+majority n. 大多数
+born a. 出生的，天生的
+admit v. 承认，允许进入
+senior a. 年长的，高级的
+assume v. 假定，承担
+professional a. 专业的，职业的
+mission n. 任务，使命
+alone adv. 独自；a. 单独的
+customer n. 顾客
+suffer v. 遭受，受苦
+speech n. 演讲，言语
+successful a. 成功的
+option n. 选择，选项
+southern a. 南方的
+eventually adv. 最终
+university n. 大学
+fresh a. 新鲜的
+forest n. 森林
+video n. 视频，录像
+global a. 全球的
+senate n. 参议院
+reform n. 改革；v. 改革
+access n. 通道，访问；v. 访问
+judge n. 法官，裁判；v. 判断
+publish v. 出版，发表
+relation n. 关系
+release v. 释放，发布
+opinion n. 意见，观点
+critical a. 关键的，批评的
+recall v. 回忆，召回
+version n. 版本
+stare v. 凝视，盯着看
+safety n. 安全
+effective a. 有效的
+neighborhood n. 街区，邻近地区
+original a. 原始的，原创的
+troop n. 部队，一群
+income n. 收入
+directly adv. 直接地
+hurt v. 伤害，疼痛
+species n. 物种
+immediately adv. 立即
+track n. 轨道，跑道；v. 追踪
+basic a. 基本的
+strike v. 打击，罢工
+freedom n. 自由
+absolutely adv. 绝对地，完全地
+achieve v. 实现，达到
+object n. 物体，目标；v. 反对
+attitude n. 态度
+refer v. 提到，参考
+concept n. 概念
+powerful a. 强大的，有力的
+therefore adv. 因此
+conduct v. 实施，指挥；n. 行为
+announce v. 宣布
+examine v. 检查，审查
+touch v. 触摸，感动；n. 接触
+attend v. 参加，出席，照料
+completely adv. 完全地
+variety n. 多样性，种类
+investigation n. 调查
+nuclear a. 核的，核能的
+researcher n. 研究人员
+press v. 按，压；n. 新闻界
+conflict n. 冲突；v. 冲突
+spirit n. 精神，灵魂
+replace v. 替换，取代
+encourage v. 鼓励
+argument n. 争论，论点
+camp n. 营地；v. 露营
+brain n. 大脑
+feature n. 特征，特色；v. 以……为特色
+dozen n. 一打，十二个
+possibility n. 可能性
+insurance n. 保险
+department n. 部门，系
+battle n. 战斗，战役
+beginning n. 开始
+generally adv. 通常，一般地
+crisis n. 危机
+complete a. 完整的；v. 完成
+fan n. 粉丝，扇子，风扇
+stick v. 粘贴，坚持；n. 棍子
+define v. 定义，规定
+easily adv. 容易地
+hole n. 洞，孔

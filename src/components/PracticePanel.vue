@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import VirtualKeyboard from "./VirtualKeyboard.vue";
-import type { PetSnapshot, PracticeBank, TypingView } from "../types";
+import type { PetSnapshot, PracticeBank, PracticeMode, TypingView } from "../types";
 
 const props = defineProps<{
   session: TypingView;
@@ -67,14 +67,20 @@ const speedSub = computed(() => {
   return `约 ${s >= 10 ? s.toFixed(0) : s.toFixed(2)} 秒/字`;
 });
 
-const showTabs = computed(
-  () => props.session.mode === "feed" || props.session.mode === "tricky",
-);
+const TABS: Array<{ bank: PracticeBank; mode: PracticeMode; label: string; key: string }> = [
+  { bank: "daily", mode: "feed", label: "日常", key: "1" },
+  { bank: "tricky", mode: "tricky", label: "易错", key: "2" },
+  { bank: "words", mode: "words", label: "英语", key: "3" },
+];
+
+const showTabs = computed(() => TABS.some((t) => t.mode === props.session.mode));
 
 const title = computed(() => {
   switch (props.session.mode) {
     case "tricky":
       return "易错强化";
+    case "words":
+      return "每日单词";
     case "clean":
       return "打字铲粑粑";
     default:
@@ -82,10 +88,11 @@ const title = computed(() => {
   }
 });
 
-const isTricky = computed(() => props.session.mode === "tricky");
+const isSegmented = computed(() => props.session.segments.length > 0);
+const isWords = computed(() => props.session.mode === "words");
 
 const chars = computed(() => {
-  if (isTricky.value) return [];
+  if (isSegmented.value) return [];
   const target = [...props.session.target];
   const typed = [...props.session.typed];
   return target.map((ch, i) => {
@@ -145,16 +152,11 @@ function onKey(key: string) {
   emit("key", key);
 }
 
-const BANK_SHORTCUTS: Record<string, { bank: PracticeBank; mode: string }> = {
-  "1": { bank: "daily", mode: "feed" },
-  "2": { bank: "tricky", mode: "tricky" },
-};
-
 function onWindowKey(e: KeyboardEvent) {
-  const target = BANK_SHORTCUTS[e.key];
-  if (showTabs.value && target && (e.metaKey || e.ctrlKey) && !e.altKey) {
+  const tab = TABS.find((t) => t.key === e.key);
+  if (showTabs.value && tab && (e.metaKey || e.ctrlKey) && !e.altKey) {
     e.preventDefault();
-    if (props.session.mode !== target.mode) emit("switchBank", target.bank);
+    if (props.session.mode !== tab.mode) emit("switchBank", tab.bank);
     return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -190,7 +192,12 @@ onUnmounted(() => {
         <h1>{{ title }}</h1>
         <p class="sub">
           正确率 ≥ {{ Math.round(pet.accuracyThreshold * 100) }}% 才结算
-          <span v-if="isTricky"> · 请用英文键盘敲拼音</span>
+          <span v-if="session.mode === 'tricky'"> · 请用英文键盘敲拼音</span>
+          <span v-if="isWords">
+            · 今日新词 {{ pet.wordStats.newToday }}/{{ pet.wordStats.dailyNew }}
+            · 待复习 {{ pet.wordStats.due }}
+            · 已学 {{ pet.wordStats.learned }}/{{ pet.wordStats.total }}
+          </span>
         </p>
       </div>
       <button class="ghost" type="button" @click="emit('exit')">返回宠物</button>
@@ -198,24 +205,16 @@ onUnmounted(() => {
 
     <div v-if="showTabs" class="tabs" role="tablist">
       <button
+        v-for="tab in TABS"
+        :key="tab.bank"
         type="button"
         role="tab"
         class="tab"
-        :class="{ on: session.mode === 'feed' }"
-        title="⌘1"
-        @click="emit('switchBank', 'daily')"
+        :class="{ on: session.mode === tab.mode }"
+        :title="`⌘${tab.key}`"
+        @click="emit('switchBank', tab.bank)"
       >
-        日常<kbd>⌘1</kbd>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="tab"
-        :class="{ on: session.mode === 'tricky' }"
-        title="⌘2"
-        @click="emit('switchBank', 'tricky')"
-      >
-        易错<kbd>⌘2</kbd>
+        {{ tab.label }}<kbd>⌘{{ tab.key }}</kbd>
       </button>
     </div>
 
@@ -242,7 +241,7 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-if="!isTricky" class="prompt" aria-live="polite">
+    <div v-if="!isSegmented" class="prompt" aria-live="polite">
       <span
         v-for="(c, i) in chars"
         :key="i"
@@ -251,7 +250,7 @@ onUnmounted(() => {
       >{{ c.ch }}</span>
     </div>
 
-    <div v-else class="prompt tricky" aria-live="polite">
+    <div v-else class="prompt tricky" :class="{ words: isWords }" aria-live="polite">
       <div class="sentence">
         <template v-for="(seg, i) in trickyBlocks" :key="i">
           <span v-if="seg.kind === 'literal'" class="cell literal">
@@ -277,14 +276,14 @@ onUnmounted(() => {
           </span>
         </template>
       </div>
-      <p v-if="session.hintPinyin" class="hint-py">
+      <p v-if="session.hintPinyin && !isWords" class="hint-py">
         当前：{{ session.hintPinyin }}
       </p>
     </div>
 
     <p v-if="toast" class="toast">{{ toast }}</p>
     <p
-      v-else-if="session.finished && (session.mode === 'feed' || session.mode === 'tricky')"
+      v-else-if="session.finished && showTabs"
       class="toast done"
     >
       本段完成，即将进入下一段…
@@ -520,6 +519,29 @@ h1 {
 .han.muted {
   color: #b5a497;
   font-weight: 500;
+}
+
+.prompt.words .sentence {
+  justify-content: center;
+  align-items: center;
+  min-height: 120px;
+}
+
+.prompt.words .py-row {
+  height: auto;
+  min-height: 48px;
+  margin-bottom: 8px;
+  font-size: 40px;
+}
+
+.prompt.words .cell.anchor.focus .han {
+  max-width: 24em;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #8d6e5a;
+  white-space: normal;
+  text-align: center;
 }
 
 .han.punct {

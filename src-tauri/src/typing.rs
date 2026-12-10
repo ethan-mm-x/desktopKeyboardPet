@@ -2,12 +2,15 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
+use crate::words::Word;
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum PracticeMode {
     Feed,
     Tricky,
     Clean,
+    Words,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -41,6 +44,8 @@ pub struct TypingSession {
     pub active_seg: usize,
     /// Typed keys per segment (parallel to `segments`, literals stay empty)
     pub seg_typed: Vec<String>,
+    /// Whether any wrong key was ever typed in each segment (survives backspace)
+    pub seg_missed: Vec<bool>,
     pub correct: u32,
     pub total: u32,
     pub finished: bool,
@@ -138,6 +143,7 @@ impl TypingSession {
             segments: Vec::new(),
             active_seg: 0,
             seg_typed: Vec::new(),
+            seg_missed: Vec::new(),
             correct: 0,
             total: 0,
             finished: false,
@@ -154,6 +160,7 @@ impl TypingSession {
             mode: PracticeMode::Tricky,
             target: display,
             typed: String::new(),
+            seg_missed: vec![false; segments.len()],
             segments,
             active_seg,
             seg_typed,
@@ -173,6 +180,7 @@ impl TypingSession {
             segments: Vec::new(),
             active_seg: 0,
             seg_typed: Vec::new(),
+            seg_missed: Vec::new(),
             correct: 0,
             total: 0,
             finished: false,
@@ -180,18 +188,49 @@ impl TypingSession {
         }
     }
 
-    pub fn next_same_bank(&self) -> Self {
-        match self.mode {
-            PracticeMode::Feed => Self::new_feed(),
-            PracticeMode::Tricky => Self::new_tricky(),
-            PracticeMode::Clean => Self::new_clean(self.poop_id.clone().unwrap_or_default()),
+    /// 单词即分段：英文占拼音位，中文释义占汉字位。
+    pub fn new_words(words: &[&Word]) -> Self {
+        let segments: Vec<Segment> = words
+            .iter()
+            .map(|w| Segment::Pinyin {
+                han: w.gloss.clone(),
+                py: w.word.clone(),
+                focus: true,
+            })
+            .collect();
+        let target = words.iter().map(|w| w.word.as_str()).collect::<Vec<_>>().join(" ");
+        Self {
+            mode: PracticeMode::Words,
+            target,
+            typed: String::new(),
+            seg_typed: vec![String::new(); segments.len()],
+            seg_missed: vec![false; segments.len()],
+            segments,
+            active_seg: 0,
+            correct: 0,
+            total: 0,
+            finished: false,
+            poop_id: None,
         }
     }
 
+    /// (单词, 是否一次没错打完)
+    pub fn word_results(&self) -> Vec<(String, bool)> {
+        self.segments
+            .iter()
+            .zip(&self.seg_missed)
+            .filter_map(|(s, missed)| match s {
+                Segment::Pinyin { py, .. } => Some((py.clone(), !missed)),
+                Segment::Literal { .. } => None,
+            })
+            .collect()
+    }
+
     pub fn view(&self) -> TypingView {
-        match self.mode {
-            PracticeMode::Tricky => self.tricky_view(),
-            _ => self.plain_view(),
+        if self.segments.is_empty() {
+            self.plain_view()
+        } else {
+            self.segment_view()
         }
     }
 
@@ -229,7 +268,7 @@ impl TypingSession {
         }
     }
 
-    fn tricky_view(&self) -> TypingView {
+    fn segment_view(&self) -> TypingView {
         let accuracy = if self.total == 0 {
             1.0
         } else {
@@ -314,10 +353,10 @@ impl TypingSession {
         if self.finished {
             return self.view();
         }
-        if self.mode == PracticeMode::Tricky {
-            self.handle_tricky_key(key);
-        } else {
+        if self.segments.is_empty() {
             self.handle_plain_key(key);
+        } else {
+            self.handle_segment_key(key);
         }
         self.view()
     }
@@ -357,7 +396,7 @@ impl TypingSession {
         }
     }
 
-    fn handle_tricky_key(&mut self, key: &str) {
+    fn handle_segment_key(&mut self, key: &str) {
         let Some(Segment::Pinyin { py, .. }) = self.segments.get(self.active_seg).cloned() else {
             self.finished = true;
             return;
@@ -398,6 +437,8 @@ impl TypingSession {
         self.total += 1;
         if input == expected {
             self.correct += 1;
+        } else {
+            self.seg_missed[self.active_seg] = true;
         }
         typed.push(input);
 

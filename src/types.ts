@@ -1,6 +1,14 @@
 export type Mood = "happy" | "hungry" | "dirty" | "sleepy";
-export type PracticeMode = "feed" | "tricky" | "clean";
-export type PracticeBank = "daily" | "tricky";
+export type PracticeMode = "feed" | "tricky" | "clean" | "words";
+export type PracticeBank = "daily" | "tricky" | "words";
+
+export interface WordStats {
+  newToday: number;
+  dailyNew: number;
+  due: number;
+  learned: number;
+  total: number;
+}
 
 export interface Poop {
   id: string;
@@ -20,6 +28,7 @@ export interface PetSnapshot {
   anim: string;
   accuracyThreshold: number;
   practicing: boolean;
+  wordStats: WordStats;
 }
 
 export interface SegmentView {

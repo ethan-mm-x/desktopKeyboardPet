@@ -2,6 +2,7 @@ mod pet;
 mod save;
 mod typing;
 mod window_ctrl;
+mod words;
 
 use chrono::Utc;
 use pet::{
@@ -14,10 +15,12 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use typing::{PracticeMode, TypingSession, TypingView};
+use words::WordProgress;
 
 pub struct AppState {
     pub data_dir: PathBuf,
     pub pet: PetState,
+    pub words: WordProgress,
     pub session: Option<TypingSession>,
 }
 
@@ -36,6 +39,7 @@ impl AppState {
             anim: self.pet.anim.clone(),
             accuracy_threshold: ACCURACY_THRESHOLD,
             practicing: self.session.is_some(),
+            word_stats: self.words.stats(),
         }
     }
 
@@ -44,8 +48,23 @@ impl AppState {
             &self.data_dir,
             &SaveData {
                 pet: self.pet.clone(),
+                words: self.words.clone(),
             },
         )
+    }
+
+    fn fresh_session(&self, mode: PracticeMode) -> TypingSession {
+        match mode {
+            PracticeMode::Feed => TypingSession::new_feed(),
+            PracticeMode::Tricky => TypingSession::new_tricky(),
+            PracticeMode::Words => TypingSession::new_words(&self.words.pick_passage()),
+            PracticeMode::Clean => TypingSession::new_clean(
+                self.session
+                    .as_ref()
+                    .and_then(|s| s.poop_id.clone())
+                    .unwrap_or_default(),
+            ),
+        }
     }
 }
 
@@ -149,11 +168,8 @@ fn enter_clean_practice(
 fn next_feed_segment(state: State<'_, Mutex<AppState>>) -> Result<PracticeStart, String> {
     // Keep name for compatibility; advances within the current bank.
     with_state(&state, |s| {
-        let next = match s.session.as_ref() {
-            Some(cur) => cur.next_same_bank(),
-            None => TypingSession::new_feed(),
-        };
-        s.session = Some(next);
+        let mode = s.session.as_ref().map_or(PracticeMode::Feed, |cur| cur.mode);
+        s.session = Some(s.fresh_session(mode));
         Ok(PracticeStart {
             session: s.session.as_ref().unwrap().view(),
             pet: s.snapshot(),
@@ -167,12 +183,13 @@ fn switch_practice_bank(
     bank: String,
 ) -> Result<PracticeStart, String> {
     with_state(&state, |s| {
-        let session = match bank.as_str() {
-            "tricky" => TypingSession::new_tricky(),
-            "daily" | "feed" => TypingSession::new_feed(),
+        let mode = match bank.as_str() {
+            "tricky" => PracticeMode::Tricky,
+            "daily" | "feed" => PracticeMode::Feed,
+            "words" => PracticeMode::Words,
             other => return Err(format!("unknown bank: {other}")),
         };
-        s.session = Some(session);
+        s.session = Some(s.fresh_session(mode));
         Ok(PracticeStart {
             session: s.session.as_ref().unwrap().view(),
             pet: s.snapshot(),
@@ -197,8 +214,13 @@ fn typing_key(
         let mut grant_reason = None;
 
         if view.finished && !was_finished {
+            if session.mode == PracticeMode::Words {
+                for (word, ok) in session.word_results() {
+                    s.words.grade(&word, ok);
+                }
+            }
             match session.mode {
-                PracticeMode::Feed | PracticeMode::Tricky => {
+                PracticeMode::Feed | PracticeMode::Tricky | PracticeMode::Words => {
                     let words = count_words(&view.target);
                     let grant = s.pet.grant_grass_from_words(view.accuracy, words);
                     granted = grant.granted;
@@ -253,16 +275,12 @@ pub fn run() {
             let _ = std::fs::create_dir_all(&data_dir);
             let mut saved = save::load(&data_dir);
             saved.pet.catch_up_and_tick(Utc::now());
-            let _ = save::persist(
-                &data_dir,
-                &SaveData {
-                    pet: saved.pet.clone(),
-                },
-            );
+            let _ = save::persist(&data_dir, &saved);
 
             app.manage(Mutex::new(AppState {
                 data_dir,
                 pet: saved.pet,
+                words: saved.words,
                 session: None,
             }));
 

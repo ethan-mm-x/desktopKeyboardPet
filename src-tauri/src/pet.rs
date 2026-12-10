@@ -1,6 +1,8 @@
 use chrono::{DateTime, Duration, Local, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::words::WordStats;
+
 /// Max stacked grass blades shown beside the pet.
 pub const FOOD_CAPACITY: u32 = 12;
 /// Kept for snapshot compatibility; grass earning no longer uses a daily cap.
@@ -221,6 +223,7 @@ pub struct PetSnapshot {
     pub accuracy_threshold: f64,
     /// True while a typing practice session is open.
     pub practicing: bool,
+    pub word_stats: WordStats,
 }
 
 pub fn count_words(text: &str) -> u32 {

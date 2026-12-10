@@ -1,19 +1,14 @@
 use crate::pet::PetState;
+use crate::words::WordProgress;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SaveData {
     pub pet: PetState,
-}
-
-impl Default for SaveData {
-    fn default() -> Self {
-        Self {
-            pet: PetState::default(),
-        }
-    }
+    #[serde(default)]
+    pub words: WordProgress,
 }
 
 pub fn save_path(app_data: &PathBuf) -> PathBuf {
