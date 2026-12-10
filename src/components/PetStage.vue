@@ -1,7 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { PetSnapshot } from "../types";
+
+import idle1 from "../assets/pet/idle/idle-1.png";
+import idle2 from "../assets/pet/idle/idle-2.png";
+import idle3 from "../assets/pet/idle/idle-3.png";
+import idle4 from "../assets/pet/idle/idle-4.png";
+import rise1 from "../assets/pet/rise/rise-1.png";
+import rise2 from "../assets/pet/rise/rise-2.png";
+import rise3 from "../assets/pet/rise/rise-3.png";
+import rise4 from "../assets/pet/rise/rise-4.png";
+import blink1 from "../assets/pet/blink/blink-1.png";
+import blink2 from "../assets/pet/blink/blink-2.png";
+import blink3 from "../assets/pet/blink/blink-3.png";
+import blink4 from "../assets/pet/blink/blink-4.png";
+
+const IDLE_FRAMES = [idle1, idle2, idle3, idle4];
+const RISE_FRAMES = [rise1, rise2, rise3, rise4];
+const BLINK_FRAMES = [blink1, blink2, blink3, blink4];
+
+type AnimMode = "idle" | "rise" | "blink";
 
 const props = defineProps<{
   pet: PetSnapshot;
@@ -31,6 +50,97 @@ const foodPct = computed(() =>
 
 const pointerOrigin = ref<{ x: number; y: number } | null>(null);
 const didDrag = ref(false);
+
+const mode = ref<AnimMode>("idle");
+const frameIdx = ref(0);
+const hovering = ref(false);
+
+let tickTimer: ReturnType<typeof setInterval> | null = null;
+let riseWaitTimer: ReturnType<typeof setTimeout> | null = null;
+
+const frameSrc = computed(() => {
+  const frames =
+    mode.value === "rise"
+      ? RISE_FRAMES
+      : mode.value === "blink"
+        ? BLINK_FRAMES
+        : IDLE_FRAMES;
+  return frames[frameIdx.value % frames.length];
+});
+
+function clearTimers() {
+  if (tickTimer) {
+    clearInterval(tickTimer);
+    tickTimer = null;
+  }
+  if (riseWaitTimer) {
+    clearTimeout(riseWaitTimer);
+    riseWaitTimer = null;
+  }
+}
+
+function startIdleLoop() {
+  if (tickTimer) clearInterval(tickTimer);
+  mode.value = hovering.value ? "blink" : "idle";
+  frameIdx.value = 0;
+  tickTimer = setInterval(() => {
+    if (mode.value === "rise") return;
+    const len = mode.value === "blink" ? BLINK_FRAMES.length : IDLE_FRAMES.length;
+    frameIdx.value = (frameIdx.value + 1) % len;
+  }, mode.value === "blink" ? 220 : 420);
+}
+
+function playRiseOnce() {
+  if (hovering.value) {
+    scheduleRise();
+    return;
+  }
+  if (tickTimer) clearInterval(tickTimer);
+  mode.value = "rise";
+  frameIdx.value = 0;
+  tickTimer = setInterval(() => {
+    if (frameIdx.value >= RISE_FRAMES.length - 1) {
+      startIdleLoop();
+      scheduleRise();
+      return;
+    }
+    frameIdx.value += 1;
+  }, 280);
+}
+
+function scheduleRise() {
+  if (riseWaitTimer) clearTimeout(riseWaitTimer);
+  const wait = 9000 + Math.random() * 7000;
+  riseWaitTimer = setTimeout(() => {
+    playRiseOnce();
+  }, wait);
+}
+
+function onPetEnter() {
+  hovering.value = true;
+  if (mode.value === "rise") return;
+  mode.value = "blink";
+  frameIdx.value = 0;
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = setInterval(() => {
+    frameIdx.value = (frameIdx.value + 1) % BLINK_FRAMES.length;
+  }, 220);
+}
+
+function onPetLeave() {
+  hovering.value = false;
+  if (mode.value === "rise") return;
+  startIdleLoop();
+}
+
+onMounted(() => {
+  startIdleLoop();
+  scheduleRise();
+});
+
+onUnmounted(() => {
+  clearTimers();
+});
 
 async function onStagePointerDown(e: PointerEvent) {
   if (e.button !== 0) return;
@@ -95,19 +205,11 @@ function onPetKey(e: KeyboardEvent) {
       tabindex="0"
       aria-label="打开打字屯粮"
       @keydown="onPetKey"
+      @pointerenter="onPetEnter"
+      @pointerleave="onPetLeave"
     >
       <div class="pet" :class="[pet.anim, pet.mood]">
-        <div class="ear left" />
-        <div class="ear right" />
-        <div class="face">
-          <div class="eye left" />
-          <div class="eye right" />
-          <div class="blush left" />
-          <div class="blush right" />
-          <div class="mouth" />
-        </div>
-        <div class="body" />
-        <div class="shadow" />
+        <img class="capy-frame" :src="frameSrc" alt="" draggable="false" />
       </div>
     </div>
 
@@ -185,7 +287,7 @@ function onPetKey(e: KeyboardEvent) {
 .pet-hit {
   position: absolute;
   left: 50%;
-  top: 46%;
+  top: 48%;
   transform: translate(-50%, -50%);
   border: none;
   background: transparent;
@@ -194,10 +296,22 @@ function onPetKey(e: KeyboardEvent) {
 }
 
 .pet {
-  width: 120px;
-  height: 120px;
+  width: 148px;
+  height: 128px;
   position: relative;
-  animation: bob 2.4s ease-in-out infinite;
+  display: grid;
+  place-items: end center;
+  transform-origin: 50% 90%;
+}
+
+.capy-frame {
+  width: 148px;
+  height: 148px;
+  object-fit: contain;
+  image-rendering: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .pet.eat {
@@ -208,124 +322,16 @@ function onPetKey(e: KeyboardEvent) {
   animation: squat 0.6s ease-in-out 2;
 }
 
-.pet.dirty .face,
-.pet.dirty .body {
-  filter: saturate(0.75) brightness(0.95);
+.pet.dirty .capy-frame {
+  filter: saturate(0.72) brightness(0.94);
 }
 
-.pet.hungry .mouth {
-  width: 14px;
-  height: 10px;
-  border-radius: 50%;
-  border: 2px solid #5c4030;
-  background: transparent;
-  border-top: none;
-  transform: translateX(-50%) rotate(180deg);
+.pet.hungry .capy-frame {
+  filter: saturate(1.05) brightness(1.02);
 }
 
-.ear {
-  position: absolute;
-  top: 8px;
-  width: 28px;
-  height: 34px;
-  background: #ffc2d1;
-  border-radius: 60% 60% 40% 40%;
-  border: 2px solid #e89aab;
-}
-
-.ear.left {
-  left: 18px;
-  transform: rotate(-18deg);
-}
-
-.ear.right {
-  right: 18px;
-  transform: rotate(18deg);
-}
-
-.face {
-  position: absolute;
-  left: 50%;
-  top: 28px;
-  transform: translateX(-50%);
-  width: 84px;
-  height: 72px;
-  background: radial-gradient(circle at 50% 40%, #ffe8ef, #ffc2d1);
-  border-radius: 50%;
-  border: 2px solid #e89aab;
-  z-index: 2;
-}
-
-.eye {
-  position: absolute;
-  top: 28px;
-  width: 8px;
-  height: 10px;
-  background: #4a3428;
-  border-radius: 50%;
-  animation: blink 4.5s infinite;
-}
-
-.eye.left {
-  left: 22px;
-}
-
-.eye.right {
-  right: 22px;
-}
-
-.blush {
-  position: absolute;
-  top: 40px;
-  width: 12px;
-  height: 7px;
-  background: rgba(255, 120, 140, 0.45);
-  border-radius: 50%;
-}
-
-.blush.left {
-  left: 12px;
-}
-
-.blush.right {
-  right: 12px;
-}
-
-.mouth {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  width: 12px;
-  height: 6px;
-  border: 2px solid #5c4030;
-  border-top: none;
-  border-radius: 0 0 12px 12px;
-  transform: translateX(-50%);
-  background: transparent;
-}
-
-.body {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
-  width: 70px;
-  height: 42px;
-  background: #ffc2d1;
-  border-radius: 40% 40% 45% 45%;
-  border: 2px solid #e89aab;
-}
-
-.shadow {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 70px;
-  height: 12px;
-  transform: translateX(-50%);
-  background: rgba(80, 50, 40, 0.18);
-  border-radius: 50%;
-  filter: blur(1px);
+.pet.sleepy .capy-frame {
+  filter: brightness(0.96);
 }
 
 .mood {
@@ -385,34 +391,13 @@ function onPetKey(e: KeyboardEvent) {
   animation: wiggle 1.8s ease-in-out infinite;
 }
 
-@keyframes bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-@keyframes blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  96% {
-    transform: scaleY(0.1);
-  }
-}
-
 @keyframes munch {
   0%,
   100% {
     transform: translateY(0) scale(1);
   }
   50% {
-    transform: translateY(4px) scale(1.04);
+    transform: translateY(3px) scale(1.03);
   }
 }
 
@@ -422,7 +407,7 @@ function onPetKey(e: KeyboardEvent) {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(8px) scale(1.02, 0.94);
+    transform: translateY(6px) scale(1.02, 0.94);
   }
 }
 
