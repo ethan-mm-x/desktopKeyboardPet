@@ -65,31 +65,34 @@ impl WordProgress {
         }
     }
 
-    /// 取词顺序：到期复习 → 今日新词额度 → 提前复习 → 超额新词。
-    pub fn pick_passage(&self) -> Vec<&'static Word> {
+    /// 取词顺序：到期复习 → 今日新词额度 → 随机提前复习 → 超额新词。
+    /// `recent` 是刚练过的词，本次跳过，避免连续两次出同一个词。
+    pub fn pick_passage(&self, recent: &[String]) -> Vec<&'static Word> {
         let today = today();
-        let mut learned: Vec<(&Word, Card)> = bank()
-            .iter()
+        let rng = &mut rand::thread_rng();
+        let candidates = bank().iter().filter(|w| !recent.contains(&w.word));
+
+        let mut learned: Vec<(&Word, Card)> = candidates
+            .clone()
             .filter_map(|w| self.cards.get(&w.word).map(|c| (w, *c)))
             .collect();
         learned.sort_by_key(|(_, c)| (c.due, c.level));
-        let (due, later) = learned.split_at(learned.partition_point(|(_, c)| c.due <= today));
+        let split = learned.partition_point(|(_, c)| c.due <= today);
+        let due: Vec<&Word> = learned[..split].iter().map(|(w, _)| *w).collect();
+        let mut later: Vec<&Word> = learned[split..].iter().map(|(w, _)| *w).collect();
+        later.shuffle(rng);
 
-        let fresh: Vec<&Word> = bank()
-            .iter()
-            .filter(|w| !self.cards.contains_key(&w.word))
-            .collect();
+        let fresh: Vec<&Word> = candidates.filter(|w| !self.cards.contains_key(&w.word)).collect();
         let quota = (DAILY_NEW.saturating_sub(self.new_count(today)) as usize).min(fresh.len());
 
         let mut picked: Vec<&Word> = due
-            .iter()
-            .map(|(w, _)| *w)
+            .into_iter()
             .chain(fresh[..quota].iter().copied())
-            .chain(later.iter().map(|(w, _)| *w))
+            .chain(later)
             .chain(fresh[quota..].iter().copied())
             .take(WORDS_PER_PASSAGE)
             .collect();
-        picked.shuffle(&mut rand::thread_rng());
+        picked.shuffle(rng);
         picked
     }
 
@@ -111,13 +114,15 @@ impl WordProgress {
         self.cards.insert(word.to_string(), Card { level, due });
     }
 
+    /// 只统计词书里的词；词书调整后存档里残留的旧词不计入。
     pub fn stats(&self) -> WordStats {
         let today = today();
+        let cards: Vec<&Card> = bank().iter().filter_map(|w| self.cards.get(&w.word)).collect();
         WordStats {
             new_today: self.new_count(today),
             daily_new: DAILY_NEW,
-            due: self.cards.values().filter(|c| c.due <= today).count(),
-            learned: self.cards.len(),
+            due: cards.iter().filter(|c| c.due <= today).count(),
+            learned: cards.len(),
             total: bank().len(),
         }
     }
@@ -130,29 +135,47 @@ mod tests {
     #[test]
     fn first_passage_is_new_words() {
         let p = WordProgress::default();
-        let words = p.pick_passage();
+        let words = p.pick_passage(&[]);
         assert_eq!(words.len(), WORDS_PER_PASSAGE);
         assert!(words.iter().all(|w| !w.gloss.is_empty()));
     }
 
     #[test]
-    fn wrong_word_comes_back_today() {
+    fn wrong_word_skips_one_turn_then_returns() {
         let mut p = WordProgress::default();
-        let first = &bank()[0].word;
-        p.grade(first, false);
+        let first = bank()[0].word.clone();
+        p.grade(&first, false);
         assert_eq!(p.stats().due, 1);
-        assert!(p.pick_passage().iter().any(|w| &w.word == first));
+        let recent = [first.clone()];
+        assert!(p.pick_passage(&recent).iter().all(|w| w.word != first));
+        assert!(p.pick_passage(&[]).iter().any(|w| w.word == first));
+    }
+
+    #[test]
+    fn early_review_does_not_loop_on_one_word() {
+        let mut p = WordProgress::default();
+        for w in &bank()[..DAILY_NEW as usize] {
+            p.grade(&w.word, true);
+        }
+        let mut last = Vec::new();
+        for _ in 0..50 {
+            let next = p.pick_passage(&last)[0].word.clone();
+            assert!(!last.contains(&next), "repeated {next}");
+            p.grade(&next, true);
+            last = vec![next];
+        }
     }
 
     #[test]
     fn correct_word_levels_up_and_counts_new() {
         let mut p = WordProgress::default();
-        p.grade("state", true);
-        let card = p.cards["state"];
+        let w = bank()[0].word.as_str();
+        p.grade(w, true);
+        let card = p.cards[w];
         assert_eq!(card.level, 1);
         assert_eq!(card.due, today() + Duration::days(1));
         assert_eq!(p.stats().new_today, 1);
-        p.grade("state", true);
-        assert_eq!(p.cards["state"].level, 1, "not due yet, no level up");
+        p.grade(w, true);
+        assert_eq!(p.cards[w].level, 1, "not due yet, no level up");
     }
 }

@@ -57,7 +57,15 @@ impl AppState {
         match mode {
             PracticeMode::Feed => TypingSession::new_feed(),
             PracticeMode::Tricky => TypingSession::new_tricky(),
-            PracticeMode::Words => TypingSession::new_words(&self.words.pick_passage()),
+            PracticeMode::Words => {
+                let recent: Vec<String> = self
+                    .session
+                    .iter()
+                    .flat_map(|s| s.word_results())
+                    .map(|(w, _)| w)
+                    .collect();
+                TypingSession::new_words(&self.words.pick_passage(&recent))
+            }
             PracticeMode::Clean => TypingSession::new_clean(
                 self.session
                     .as_ref()

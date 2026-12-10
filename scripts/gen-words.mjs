@@ -2,14 +2,15 @@
 // 词典原文件不入库，先下载：
 //   mkdir -p .cache && curl -L -o .cache/ecdict.csv \
 //     https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv
-// 人工校正的释义写在 assets/lessons/en-cet4-fix.txt（每行：单词 释义），优先于自动释义。
+// 释义全部取自 ECDICT 原文，不做人工改写。
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
 const SRC = new URL(".cache/ecdict.csv", root);
-const FIX = new URL("assets/lessons/en-cet4-fix.txt", root);
 const OUT = new URL("assets/lessons/en-cet4.json", root);
 const WORD = /^[a-z]+$/;
+/** 词频最高的这些词过于基础，不收录 */
+const SKIP_MOST_COMMON = 500;
 
 function parseCsv(text) {
   const rows = [];
@@ -47,17 +48,6 @@ function autoGloss(translation) {
     .join("；");
 }
 
-function loadFixes() {
-  const fixes = new Map();
-  for (const [i, line] of readFileSync(FIX, "utf8").split("\n").entries()) {
-    if (!line.trim() || line.startsWith("#")) continue;
-    const m = line.match(/^([a-z]+)\s+(\S.*)$/);
-    if (!m) throw new Error(`en-cet4-fix.txt 第 ${i + 1} 行格式错误`);
-    fixes.set(m[1], m[2].trim());
-  }
-  return fixes;
-}
-
 if (!existsSync(SRC)) {
   console.error("缺少 .cache/ecdict.csv，下载方式见脚本开头注释");
   process.exit(1);
@@ -65,20 +55,17 @@ if (!existsSync(SRC)) {
 
 const [header, ...rows] = parseCsv(readFileSync(SRC, "utf8"));
 const col = Object.fromEntries(header.map((name, i) => [name, i]));
-const fixes = loadFixes();
 const rank = (r) => Number(r[col.frq]) || Infinity;
 
 const words = rows
   .filter((r) => WORD.test(r[col.word]) && r[col.tag]?.split(" ").includes("cet4"))
   .sort((a, b) => rank(a) - rank(b))
+  .slice(SKIP_MOST_COMMON)
   .map((r) => ({
     word: r[col.word],
     phonetic: r[col.phonetic],
-    gloss: fixes.get(r[col.word]) ?? autoGloss(r[col.translation]),
+    gloss: autoGloss(r[col.translation]),
   }));
 
-const unused = [...fixes.keys()].filter((w) => !words.some((x) => x.word === w));
-if (unused.length) console.warn(`校正表里有不在词书中的词：${unused.join(", ")}`);
-
 writeFileSync(OUT, `[\n${words.map((w) => `  ${JSON.stringify(w)}`).join(",\n")}\n]\n`);
-console.log(`en-cet4.json: ${words.length} 词，其中人工校正 ${fixes.size} 个`);
+console.log(`en-cet4.json: ${words.length} 词`);
