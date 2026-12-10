@@ -70,19 +70,21 @@ const trickyBlocks = computed(() => {
     }
     const py = seg.py ?? "";
     const typed = [...seg.typed];
-    const pyChars = seg.focus
-      ? [...py].map((ch, i) => {
-          const t = typed[i];
-          let status = "pending";
-          if (t !== undefined) {
-            status = t === ch ? "correct" : "wrong";
-          } else if (seg.active && i === typed.length) {
-            status = "caret";
-          }
-          return { ch, status };
-        })
-      : [];
-    return { ...seg, showPy: seg.focus, pyChars };
+    // 所有汉字词都显示拼音；易错词才做逐键状态
+    const pyChars = [...py].map((ch, i) => {
+      if (!seg.focus) {
+        return { ch, status: "pending" };
+      }
+      const t = typed[i];
+      let status = "pending";
+      if (t !== undefined) {
+        status = t === ch ? "correct" : "wrong";
+      } else if (seg.active && i === typed.length) {
+        status = "caret";
+      }
+      return { ch, status };
+    });
+    return { ...seg, showPy: Boolean(py), pyChars };
   });
 });
 
@@ -225,7 +227,7 @@ onUnmounted(() => {
     <p v-else-if="session.finished" class="toast done">本段完成！可返回宠物。</p>
 
     <VirtualKeyboard
-      :expected-key="session.expectedKey"
+      :expected-key="isTricky ? session.expectedKey : null"
       :pressed-key="pressedKey"
       @key="onKey"
     />
@@ -413,13 +415,13 @@ h1 {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  min-height: 12px;
-  height: 12px;
-  margin-bottom: 2px;
+  min-height: 16px;
+  height: 16px;
+  margin-bottom: 3px;
   font-family: "IBM Plex Mono", "SF Mono", Menlo, monospace;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1;
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
 }
 
 .py-row {
@@ -445,7 +447,12 @@ h1 {
 }
 
 .py-ch {
-  color: #b08968;
+  color: #9a7b5f;
+}
+
+.cell.anchor.focus .py-ch {
+  color: #6b5340;
+  font-weight: 700;
 }
 
 .py-ch.correct {
