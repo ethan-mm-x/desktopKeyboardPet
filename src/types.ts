@@ -27,6 +27,7 @@ export interface SegmentView {
   typed: string;
   status: string;
   active: boolean;
+  focus: boolean;
 }
 
 export interface TypingView {

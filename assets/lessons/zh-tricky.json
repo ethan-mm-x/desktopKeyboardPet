@@ -1,202 +1,24 @@
 [
   {
     "display": "我要下载这个文件，再安装一次。",
-    "anchors": [
-      { "han": "下载", "py": "xiazai" },
-      { "han": "文件", "py": "wenjian" },
-      { "han": "安装", "py": "anzhuang" }
+    "parts": [
+      ["我", "wo"], ["要", "yao"], ["下载", "xiazai"], ["这个", "zhege"], ["文件", "wenjian"],
+      "，", ["再", "zai"], ["安装", "anzhuang"], ["一次", "yici"], "。"
     ]
   },
   {
     "display": "请先登录，输入密码和名字。",
-    "anchors": [
-      { "han": "登录", "py": "denglu" },
-      { "han": "密码", "py": "mima" },
-      { "han": "名字", "py": "mingzi" }
-    ]
-  },
-  {
-    "display": "他已经在北京，因为工作太忙。",
-    "anchors": [
-      { "han": "已经", "py": "yijing" },
-      { "han": "北京", "py": "beijing" },
-      { "han": "因为", "py": "yinwei" }
-    ]
-  },
-  {
-    "display": "这次成功了，下次还要继续，不要放弃。",
-    "anchors": [
-      { "han": "成功", "py": "chenggong" },
-      { "han": "继续", "py": "jixu" },
-      { "han": "放弃", "py": "fangqi" }
-    ]
-  },
-  {
-    "display": "打开电脑，检查网络和邮箱。",
-    "anchors": [
-      { "han": "电脑", "py": "diannao" },
-      { "han": "网络", "py": "wangluo" },
-      { "han": "邮箱", "py": "youxiang" }
-    ]
-  },
-  {
-    "display": "把照片发到微信，再分享给同学。",
-    "anchors": [
-      { "han": "照片", "py": "zhaopian" },
-      { "han": "微信", "py": "weixin" },
-      { "han": "分享", "py": "fenxiang" }
-    ]
-  },
-  {
-    "display": "记得明天带上钥匙和手机。",
-    "anchors": [
-      { "han": "明天", "py": "mingtian" },
-      { "han": "钥匙", "py": "yaoshi" },
-      { "han": "手机", "py": "shouji" }
-    ]
-  },
-  {
-    "display": "这个问题很简单，只要认真就行。",
-    "anchors": [
-      { "han": "问题", "py": "wenti" },
-      { "han": "简单", "py": "jiandan" },
-      { "han": "认真", "py": "renzhen" }
+    "parts": [
+      ["请", "qing"], ["先", "xian"], ["登录", "denglu"], "，",
+      ["输入", "shuru"], ["密码", "mima"], ["和", "he"], ["名字", "mingzi"], "。"
     ]
   },
   {
     "display": "先保存草稿，再发送，最后关闭窗口。",
-    "anchors": [
-      { "han": "保存", "py": "baocun" },
-      { "han": "发送", "py": "fasong" },
-      { "han": "关闭", "py": "guanbi" }
-    ]
-  },
-  {
-    "display": "她的声音很清楚，说的是重要通知。",
-    "anchors": [
-      { "han": "声音", "py": "shengyin" },
-      { "han": "清楚", "py": "qingchu" },
-      { "han": "重要", "py": "zhongyao" }
-    ]
-  },
-  {
-    "display": "周末去超市买水果和牛奶。",
-    "anchors": [
-      { "han": "超市", "py": "chaoshi" },
-      { "han": "水果", "py": "shuiguo" },
-      { "han": "牛奶", "py": "niunai" }
-    ]
-  },
-  {
-    "display": "请确认订单，填写地址与电话。",
-    "anchors": [
-      { "han": "确认", "py": "queren" },
-      { "han": "地址", "py": "dizhi" },
-      { "han": "电话", "py": "dianhua" }
-    ]
-  },
-  {
-    "display": "学习拼音时，经常会把顺序打乱。",
-    "anchors": [
-      { "han": "拼音", "py": "pinyin" },
-      { "han": "经常", "py": "jingchang" },
-      { "han": "顺序", "py": "shunxu" }
-    ]
-  },
-  {
-    "display": "把音乐调小，专心工作，提高效率。",
-    "anchors": [
-      { "han": "音乐", "py": "yinyue" },
-      { "han": "工作", "py": "gongzuo" },
-      { "han": "效率", "py": "xiaolv" }
-    ]
-  },
-  {
-    "display": "今天天气不错，适合运动和散步。",
-    "anchors": [
-      { "han": "天气", "py": "tianqi" },
-      { "han": "运动", "py": "yundong" },
-      { "han": "散步", "py": "sanbu" }
-    ]
-  },
-  {
-    "display": "先连接热点，再打开浏览器去搜索。",
-    "anchors": [
-      { "han": "连接", "py": "lianjie" },
-      { "han": "浏览器", "py": "liulanqi" },
-      { "han": "搜索", "py": "sousuo" }
-    ]
-  },
-  {
-    "display": "这份报告需要修改后才能提交。",
-    "anchors": [
-      { "han": "报告", "py": "baogao" },
-      { "han": "修改", "py": "xiugai" },
-      { "han": "提交", "py": "tijiao" }
-    ]
-  },
-  {
-    "display": "小朋友在学校学习汉语和英语。",
-    "anchors": [
-      { "han": "学校", "py": "xuexiao" },
-      { "han": "汉语", "py": "hanyu" },
-      { "han": "英语", "py": "yingyu" }
-    ]
-  },
-  {
-    "display": "出门前检查窗户、电源和煤气。",
-    "anchors": [
-      { "han": "窗户", "py": "chuanghu" },
-      { "han": "电源", "py": "dianyuan" },
-      { "han": "煤气", "py": "meiqi" }
-    ]
-  },
-  {
-    "display": "把数据备份到云端，防止丢失。",
-    "anchors": [
-      { "han": "数据", "py": "shuju" },
-      { "han": "云端", "py": "yunduan" },
-      { "han": "丢失", "py": "diushi" }
-    ]
-  },
-  {
-    "display": "会议改到下午，请准时参加并做好准备。",
-    "anchors": [
-      { "han": "下午", "py": "xiawu" },
-      { "han": "参加", "py": "canjia" },
-      { "han": "准备", "py": "zhunbei" }
-    ]
-  },
-  {
-    "display": "这道题目有点困难，需要耐心。",
-    "anchors": [
-      { "han": "题目", "py": "timu" },
-      { "han": "困难", "py": "kunnan" },
-      { "han": "耐心", "py": "naixin" }
-    ]
-  },
-  {
-    "display": "请把声音调大一点，我听不太清楚你的名字。",
-    "anchors": [
-      { "han": "声音", "py": "shengyin" },
-      { "han": "清楚", "py": "qingchu" },
-      { "han": "名字", "py": "mingzi" }
-    ]
-  },
-  {
-    "display": "完成注册后即可登录并下载资料。",
-    "anchors": [
-      { "han": "注册", "py": "zhuce" },
-      { "han": "登录", "py": "denglu" },
-      { "han": "下载", "py": "xiazai" }
-    ]
-  },
-  {
-    "display": "他把钥匙忘在家里，只好等待家人。",
-    "anchors": [
-      { "han": "钥匙", "py": "yaoshi" },
-      { "han": "家里", "py": "jiali" },
-      { "han": "等待", "py": "dengdai" }
+    "parts": [
+      ["先", "xian"], ["保存", "baocun"], ["草稿", "caogao"], "，",
+      ["再", "zai"], ["发送", "fasong"], "，",
+      ["最后", "zuihou"], ["关闭", "guanbi"], ["窗口", "chuangkou"], "。"
     ]
   }
 ]

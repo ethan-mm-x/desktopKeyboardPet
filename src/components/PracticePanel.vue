@@ -62,21 +62,27 @@ const chars = computed(() => {
 const trickyBlocks = computed(() => {
   return props.session.segments.map((seg) => {
     if (seg.kind === "literal") {
-      return { ...seg, pyChars: [] as Array<{ ch: string; status: string }> };
+      return {
+        ...seg,
+        showPy: false,
+        pyChars: [] as Array<{ ch: string; status: string }>,
+      };
     }
     const py = seg.py ?? "";
     const typed = [...seg.typed];
-    const pyChars = [...py].map((ch, i) => {
-      const t = typed[i];
-      let status = "pending";
-      if (t !== undefined) {
-        status = t === ch ? "correct" : "wrong";
-      } else if (seg.active && i === typed.length) {
-        status = "caret";
-      }
-      return { ch, status };
-    });
-    return { ...seg, pyChars };
+    const pyChars = seg.focus
+      ? [...py].map((ch, i) => {
+          const t = typed[i];
+          let status = "pending";
+          if (t !== undefined) {
+            status = t === ch ? "correct" : "wrong";
+          } else if (seg.active && i === typed.length) {
+            status = "caret";
+          }
+          return { ch, status };
+        })
+      : [];
+    return { ...seg, showPy: seg.focus, pyChars };
   });
 });
 
@@ -179,24 +185,30 @@ onUnmounted(() => {
     </div>
 
     <div v-else class="prompt tricky" aria-live="polite">
-      <template v-for="(seg, i) in trickyBlocks" :key="i">
-        <span v-if="seg.kind === 'literal'" class="literal">{{ seg.text }}</span>
-        <span
-          v-else
-          class="anchor"
-          :class="[seg.status, { active: seg.active }]"
-        >
-          <span class="han">{{ seg.han }}</span>
-          <span class="py-row">
-            <span
-              v-for="(pc, j) in seg.pyChars"
-              :key="j"
-              class="py-ch"
-              :class="pc.status"
-            >{{ pc.ch }}</span>
+      <div class="sentence">
+        <template v-for="(seg, i) in trickyBlocks" :key="i">
+          <span v-if="seg.kind === 'literal'" class="cell literal">
+            <span class="py-spacer" aria-hidden="true">&nbsp;</span>
+            <span class="han punct">{{ seg.text }}</span>
           </span>
-        </span>
-      </template>
+          <span
+            v-else
+            class="cell anchor"
+            :class="[seg.status, { active: seg.active, focus: seg.focus }]"
+          >
+            <span v-if="seg.showPy" class="py-row">
+              <span
+                v-for="(pc, j) in seg.pyChars"
+                :key="j"
+                class="py-ch"
+                :class="pc.status"
+              >{{ pc.ch }}</span>
+            </span>
+            <span v-else class="py-spacer" aria-hidden="true">&nbsp;</span>
+            <span class="han" :class="{ muted: !seg.focus }">{{ seg.han }}</span>
+          </span>
+        </template>
+      </div>
       <p v-if="session.hintPinyin" class="hint-py">
         当前：{{ session.hintPinyin }}
       </p>
@@ -350,47 +362,79 @@ h1 {
 
 .prompt.tricky {
   font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
-  font-size: 26px;
-  line-height: 1.7;
-  letter-spacing: 0.02em;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: normal;
 }
 
-.literal {
-  color: #a38b78;
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px 4px;
 }
 
-.anchor {
+.cell {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  vertical-align: bottom;
-  margin: 0 2px;
-  padding: 2px 4px 4px;
-  border-radius: 10px;
+  justify-content: flex-end;
+  min-width: 1em;
+  padding: 2px 3px 3px;
+  border-radius: 8px;
   border: 1px dashed transparent;
+  box-sizing: border-box;
 }
 
-.anchor.active {
+.cell.anchor.active {
   background: rgba(244, 162, 97, 0.18);
   border-color: rgba(244, 162, 97, 0.55);
 }
 
-.anchor.done .han {
-  color: #2a9d8f;
+.cell.anchor.focus .han {
+  color: #1f1a17;
+  font-weight: 800;
 }
 
-.han {
-  font-weight: 800;
-  color: #4a3428;
+.cell.anchor.done.focus .han {
+  color: #1f7a6c;
+}
+
+.py-row,
+.py-spacer {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 12px;
+  height: 12px;
+  margin-bottom: 2px;
+  font-family: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0;
 }
 
 .py-row {
-  display: inline-flex;
-  gap: 1px;
-  font-family: "IBM Plex Mono", "SF Mono", Menlo, monospace;
-  font-size: 13px;
-  line-height: 1.1;
-  margin-top: 2px;
+  gap: 0;
+}
+
+.han {
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.15;
+  color: #8d7b6b;
+  white-space: nowrap;
+}
+
+.han.muted {
+  color: #b5a497;
+  font-weight: 500;
+}
+
+.han.punct {
+  color: #c4b5a8;
+  font-weight: 500;
 }
 
 .py-ch {
@@ -407,13 +451,13 @@ h1 {
 }
 
 .py-ch.caret {
-  background: rgba(244, 162, 97, 0.4);
-  border-radius: 3px;
+  background: rgba(244, 162, 97, 0.45);
+  border-radius: 2px;
 }
 
 .hint-py {
-  margin: 10px 0 0;
-  font-size: 14px;
+  margin: 12px 0 0;
+  font-size: 13px;
   font-weight: 700;
   color: #b56a2b;
   font-family: "IBM Plex Mono", Menlo, monospace;
