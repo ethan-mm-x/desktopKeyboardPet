@@ -221,7 +221,7 @@ function onPetKey(e: KeyboardEvent) {
           v-for="n in grassCount"
           :key="n"
           class="grass"
-          :style="{ bottom: (n - 1) * 14 + 'px' }"
+          :style="{ bottom: (n - 1) * 9 + 'px' }"
           viewBox="0 0 28 36"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -265,23 +265,19 @@ function onPetKey(e: KeyboardEvent) {
 
 .pet-hit {
   position: absolute;
-  left: 50%;
-  top: 52%;
-  transform: translate(-50%, -50%);
+  inset: 4px 2px 2px 2px;
   border: none;
   background: transparent;
   padding: 0;
   cursor: pointer;
-  width: 200px;
-  height: 150px;
 }
 
 .grass-stack {
   position: absolute;
-  right: 6px;
-  bottom: 18px;
-  width: 32px;
-  height: 120px;
+  right: 2px;
+  bottom: 6px;
+  width: 24px;
+  height: 100%;
   z-index: 3;
   pointer-events: none;
 }
@@ -289,8 +285,8 @@ function onPetKey(e: KeyboardEvent) {
 .grass {
   position: absolute;
   right: 0;
-  width: 28px;
-  height: 34px;
+  width: 22px;
+  height: 26px;
   overflow: visible;
   animation: grass-sway 2.4s ease-in-out infinite;
   transform-origin: 50% 100%;
@@ -299,21 +295,21 @@ function onPetKey(e: KeyboardEvent) {
 .grass:nth-child(2n) {
   animation-duration: 2.8s;
   animation-delay: 0.2s;
-  right: 4px;
+  right: 3px;
 }
 
 .grass:nth-child(3n) {
   animation-duration: 2.1s;
   animation-delay: 0.35s;
-  right: -2px;
+  right: -1px;
 }
 
 .pet {
   position: absolute;
-  left: 4px;
+  left: 0;
+  right: 20px;
   bottom: 0;
-  width: 152px;
-  height: 132px;
+  top: 0;
   display: grid;
   place-items: end center;
   transform-origin: 50% 90%;
@@ -321,8 +317,8 @@ function onPetKey(e: KeyboardEvent) {
 }
 
 .capy-frame {
-  width: 152px;
-  height: 152px;
+  width: 118px;
+  height: 118px;
   object-fit: contain;
   image-rendering: auto;
   pointer-events: none;

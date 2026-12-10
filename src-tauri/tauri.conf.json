@@ -15,8 +15,8 @@
       {
         "label": "main",
         "title": "Desktop Keyboard Pet",
-        "width": 240,
-        "height": 280,
+        "width": 168,
+        "height": 140,
         "resizable": false,
         "decorations": false,
         "transparent": true,

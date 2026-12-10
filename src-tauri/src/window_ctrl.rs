@@ -2,8 +2,8 @@ use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Position, Size, WebviewWindow,
 };
 
-pub const IDLE_W: u32 = 240;
-pub const IDLE_H: u32 = 280;
+pub const IDLE_W: u32 = 168;
+pub const IDLE_H: u32 = 140;
 pub const PRACTICE_W: f64 = 820.0;
 pub const PRACTICE_H: f64 = 740.0;
 
@@ -17,7 +17,7 @@ pub fn practice_window(app: &AppHandle) -> Result<WebviewWindow, String> {
         .ok_or_else(|| "practice window missing".into())
 }
 
-fn place_pet_bottom_right(win: &WebviewWindow) -> Result<(), String> {
+fn place_pet_bottom_left(win: &WebviewWindow) -> Result<(), String> {
     let monitor = win
         .current_monitor()
         .map_err(|e| e.to_string())?
@@ -26,14 +26,14 @@ fn place_pet_bottom_right(win: &WebviewWindow) -> Result<(), String> {
 
     let screen = monitor.size();
     let scale = monitor.scale_factor();
+    let position = monitor.position();
     let margin_x = (24.0 * scale).round() as i32;
     // leave room for Dock
     let margin_y = (56.0 * scale).round() as i32;
-    let width = (IDLE_W as f64 * scale).round() as i32;
     let height = (IDLE_H as f64 * scale).round() as i32;
 
-    let x = (screen.width as i32 - width - margin_x).max(0);
-    let y = (screen.height as i32 - height - margin_y).max(0);
+    let x = position.x + margin_x;
+    let y = position.y + (screen.height as i32 - height - margin_y).max(0);
 
     win.set_position(Position::Physical(PhysicalPosition { x, y }))
         .map_err(|e| e.to_string())
@@ -50,7 +50,7 @@ pub fn ensure_pet_window(app: &AppHandle) -> Result<(), String> {
         height: IDLE_H as f64,
     }))
     .map_err(|e| e.to_string())?;
-    let _ = place_pet_bottom_right(&win);
+    let _ = place_pet_bottom_left(&win);
     let _ = win.show();
     Ok(())
 }
