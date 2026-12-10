@@ -296,8 +296,8 @@ function onPetKey(e: KeyboardEvent) {
 }
 
 .pet {
-  width: 148px;
-  height: 128px;
+  width: 152px;
+  height: 132px;
   position: relative;
   display: grid;
   place-items: end center;
@@ -305,8 +305,8 @@ function onPetKey(e: KeyboardEvent) {
 }
 
 .capy-frame {
-  width: 148px;
-  height: 148px;
+  width: 152px;
+  height: 152px;
   object-fit: contain;
   image-rendering: auto;
   pointer-events: none;
