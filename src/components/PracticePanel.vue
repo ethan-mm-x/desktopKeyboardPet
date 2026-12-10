@@ -151,7 +151,7 @@ const trickyBlocks = computed(() => {
         ...seg,
         showPy: false,
         hasError: false,
-        pyChars: [] as Array<{ ch: string; status: string }>,
+        pyChars: [] as Array<{ ch: string; status: string; typed?: string }>,
       };
     }
     const py = seg.py ?? "";
@@ -164,7 +164,7 @@ const trickyBlocks = computed(() => {
       } else if (seg.active && i === typed.length) {
         status = "caret";
       }
-      return { ch, status };
+      return { ch, status, typed: t };
     });
     const hasError = pyChars.some((c) => c.status === "wrong");
     return { ...seg, showPy: Boolean(py), hasError, pyChars };
@@ -314,6 +314,7 @@ onUnmounted(() => {
                 :key="j"
                 class="py-ch"
                 :class="pc.status"
+                :data-typed="pc.status === 'wrong' ? pc.typed : undefined"
               >{{ pc.ch }}</span>
             </span>
             <span v-else class="py-spacer" aria-hidden="true">&nbsp;</span>
@@ -505,7 +506,8 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 2px 4px;
+  gap: 16px 4px;
+  padding-top: 14px;
 }
 
 .cell {
@@ -584,8 +586,25 @@ h1 {
 }
 
 .cell.anchor .py-ch.wrong {
+  position: relative;
   color: #e76f51;
   text-decoration: underline wavy #e76f51;
+}
+
+.py-ch.wrong::before {
+  content: attr(data-typed);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: #e76f51;
+  border-radius: 3px;
+  padding: 1px 3px;
 }
 
 .han.wrong {
