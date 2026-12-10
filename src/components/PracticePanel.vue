@@ -155,9 +155,9 @@ const trickyBlocks = computed(() => {
     }
     const py = seg.py ?? "";
     const typed = [...seg.typed];
-    // 所有汉字词都显示拼音；易错词才做逐键状态
+    // 所有汉字词都显示拼音；易错词和当前词才做逐键状态
     const pyChars = [...py].map((ch, i) => {
-      if (!seg.focus) {
+      if (!seg.focus && !seg.active) {
         return { ch, status: "pending" };
       }
       const t = typed[i];
