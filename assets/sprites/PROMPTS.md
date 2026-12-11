@@ -32,7 +32,7 @@ Constraints: no text, no labels, no symbols, no motion lines, no extra props exc
 | sleepy | eat-4 | dozing off: eyes half closed / head drooping eyes closed / head resting on paws / jerking up one eye barely open |
 | happy | stand-1 | joyful jump: crouch happy arc eyes / mid-air legs tucked / landing squash / standing proud big smile（处理时加 `--lift 0,14,0,0` 保留腾空） |
 | confused | stand-1 | head tilted dot eyes wavy mouth / tilted further one ear drooping / tilted other way paw lifted thinking / upright puzzled small open mouth |
-| walk | stand-1 | alternate two poses in ONE sheet: STRIDE (front leg far forward, back leg far back) / GATHERED (all legs vertical under body) / STRIDE / GATHERED; body/head/orange same size in all cells（处理时加 `--union --lift 0,2,0,2`：按后背对齐防左右抖，收腿帧抬高做起伏） |
+| walk | walk-1 + walk-2 | 两张图拼成：`walk-raw.jpg`（2x2，迈开 A / 收腿 / 迈开 A / 收腿，`--union --lift 0,2,0,2`）取第 1、2、4 帧；`walk-b-raw.jpg`（单帧，另一对对角腿迈开）用 `register-frame.py` 配准到第 1 帧后作为第 3 帧；后腿再用 `swing-legs.py --hip 131 --x0 88` 错切：第 1 帧 `--dx 4`（往后蹬），第 3 帧 `--dx -7`（往前迈） |
 | shake | rise-2 | standing, head turned slightly left / head center / head turned slightly right / head center (shaking head "no") |
 | cute | rise-2 | standing: head tilted with sparkly eyes / one front paw raised / head tilted other way / both cheeks blushing more |
 
@@ -59,5 +59,7 @@ python3 scripts/erase-eye.py src/assets/pet/noeye src/assets/pet/idle/idle-{1,2,
 ## 踩过的坑
 
 - 模型画不出“左右腿交替”的细微步态，6 帧或单独改图都会画成同一个迈腿姿势。让它在同一张图里交替画“迈开 / 收腿”两种差别大的姿势才稳定。
-- 不要把不同图里的帧拼在一起用：每张图的角色比例都不一样，交替播放会一胀一缩。
+- 同一张图里模型只会画同一对腿迈开（深色远侧前腿）；另一对（浅色近侧前腿）只在单独改图时偶然出现过。
+- 不同图里的帧比例不一样，直接拼会一胀一缩。必须用 `scripts/register-frame.py <ref> <src> <out>` 按躯干宽度缩放、后背和底边对齐后再用。
+- 后腿模型怎么画都几乎不动，用 `scripts/swing-legs.py` 对肚皮线以下做水平错切补摆动；`--hip` 要放在肚皮线下方，否则轮廓会断。
 - 生成图的第二行通常比第一行偏上，不要依赖原图里的垂直位置，起伏用 `--lift` 手动给。
