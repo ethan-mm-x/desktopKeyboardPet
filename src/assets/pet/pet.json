@@ -2,7 +2,7 @@
   "frameMs": 700,
   "states": {
     "lie": { "frames": ["idle/idle-1", "idle/idle-2", "idle/idle-3", "idle/idle-4"] },
-    "stand": { "frames": ["rise/rise-2", "rise/rise-3"], "ms": 900 },
+    "stand": { "frames": ["stand/stand-1", "stand/stand-2", "stand/stand-3", "stand/stand-4"], "ms": 700 },
     "hover": { "frames": ["blink/blink-1", "blink/blink-2"], "ms": [1600, 140] },
     "eat": { "frames": ["eat/eat-1", "eat/eat-2", "eat/eat-3", "eat/eat-4"], "ms": 260 },
     "sleepy": { "frames": ["sleepy/sleepy-1", "sleepy/sleepy-2", "sleepy/sleepy-3", "sleepy/sleepy-4"], "ms": 900 },
