@@ -101,7 +101,11 @@ watch(
 watch(hovering, (now) => {
   if (!now || practicing.value || oneShot.value) return;
   if (props.pet.mood === "hungry") play("shake");
-  else if (Math.random() < 0.4) play(Math.random() < 0.5 ? "cute" : "confused");
+  else {
+    const r = Math.random();
+    if (r < 0.4) play("cute");
+    else if (r < 0.8) play("confused");
+  }
 });
 
 watch(practicing, (now) => {
