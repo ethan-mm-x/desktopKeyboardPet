@@ -50,6 +50,7 @@ def main() -> None:
     ap.add_argument("--rows", type=int, default=2)
     ap.add_argument("--cols", type=int, default=2)
     ap.add_argument("--threshold", type=float, default=90)
+    ap.add_argument("--lift", default="", help="per-frame lift in output px, e.g. 0,14,0,0 for a jump")
     args = ap.parse_args()
 
     rgb = np.array(Image.open(args.raw).convert("RGB"))
@@ -64,14 +65,19 @@ def main() -> None:
             img = Image.fromarray(np.dstack([rgb[ys, xs], drop_specks(alpha[ys, xs])]), "RGBA")
             cells.append(img.crop(img.getbbox()))
 
+    lifts = [int(v) for v in args.lift.split(",")] if args.lift else [0] * len(cells)
     box = SIZE - 2 * PAD
-    scale = min(box / max(i.width for i in cells), box / max(i.height for i in cells))
+    scale = min(
+        box / max(i.width for i in cells),
+        min((box - lift) / i.height for i, lift in zip(cells, lifts)),
+    )
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    for n, cell in enumerate(cells, 1):
+    for n, (cell, lift) in enumerate(zip(cells, lifts), 1):
         sw, sh = round(cell.width * scale), round(cell.height * scale)
         frame = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-        frame.alpha_composite(cell.resize((sw, sh), Image.LANCZOS), ((SIZE - sw) // 2, SIZE - PAD - sh))
+        top = SIZE - PAD - sh - lift
+        frame.alpha_composite(cell.resize((sw, sh), Image.LANCZOS), ((SIZE - sw) // 2, top))
         frame.save(out / f"{args.name}-{n}.png")
         print(out / f"{args.name}-{n}.png", frame.getbbox())
 

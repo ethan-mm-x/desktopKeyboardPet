@@ -101,7 +101,7 @@ watch(
 watch(hovering, (now) => {
   if (!now || practicing.value || oneShot.value) return;
   if (props.pet.mood === "hungry") play("shake");
-  else if (Math.random() < 0.35) play("cute");
+  else if (Math.random() < 0.4) play(Math.random() < 0.5 ? "cute" : "confused");
 });
 
 watch(practicing, (now) => {
@@ -432,10 +432,6 @@ function onPetKey(e: KeyboardEvent) {
   animation: munch 0.45s ease-in-out 3;
 }
 
-.state-happy .capy-frame {
-  animation: hop 0.44s ease-in-out infinite;
-}
-
 .state-shake .capy-frame {
   animation: head-shake 0.32s ease-in-out infinite;
 }
@@ -466,19 +462,6 @@ function onPetKey(e: KeyboardEvent) {
   }
   50% {
     transform: scaleX(var(--flip)) translateY(3px) scale(1.03);
-  }
-}
-
-@keyframes hop {
-  0%,
-  100% {
-    transform: scaleX(var(--flip)) translateY(0);
-  }
-  40% {
-    transform: scaleX(var(--flip)) translateY(-8px);
-  }
-  70% {
-    transform: scaleX(var(--flip)) translateY(0) scaleY(0.96);
   }
 }
 

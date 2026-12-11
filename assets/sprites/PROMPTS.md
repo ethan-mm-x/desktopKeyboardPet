@@ -2,7 +2,7 @@
 
 流程：`GenerateImage` 出原图（纯 `#FF00FF` 背景）→ `generate2dsprite.py process` 抠色、切帧、对齐 → 152x152 透明 PNG 放到 `src/assets/pet/<state>/<state>-N.png` → 在 `src/assets/pet/pet.json` 里登记。
 
-原图存 `assets/sprites/raw/<state>-raw.png`，参考图统一用 `src/assets/pet/idle/idle-1.png`（趴姿）或 `src/assets/pet/rise/rise-2.png`（站姿）。
+原图存 `assets/sprites/raw/<state>-raw.png`，参考图优先用已经重画过的干净新帧（如 `stand/stand-1.png`、`eat/eat-4.png`），不要用带杂边的老 `idle` / `rise` 帧。
 
 ## 固定特征（每次都原样带上）
 
@@ -28,8 +28,10 @@ Constraints: no text, no labels, no symbols, no motion lines, no extra props exc
 | state | 参考图 | 四帧描述 |
 | --- | --- | --- |
 | eat | idle-1 | lying down, munching a short green grass blade: mouth closed / mouth open with grass / chewing cheeks puffed / mouth closed content |
-| sleepy | idle-1 | lying down eyes half closed / eyes closed head lowered / eyes closed deeper breath / eyes closed head slightly raised |
-| happy | rise-2 | standing: eyes happy arcs / small hop off ground / landing squash / eyes happy arcs smile |
+| stand | happy-1 | calm standing breathing: neutral / slight inhale / tiny head lift / slight exhale |
+| sleepy | eat-4 | dozing off: eyes half closed / head drooping eyes closed / head resting on paws / jerking up one eye barely open |
+| happy | stand-1 | joyful jump: crouch happy arc eyes / mid-air legs tucked / landing squash / standing proud big smile（处理时加 `--lift 0,14,0,0` 保留腾空） |
+| confused | stand-1 | head tilted dot eyes wavy mouth / tilted further one ear drooping / tilted other way paw lifted thinking / upright puzzled small open mouth |
 | walk | rise-2 | standing side view walking LEFT: legs step A / legs passing / legs step B / legs passing |
 | shake | rise-2 | standing, head turned slightly left / head center / head turned slightly right / head center (shaking head "no") |
 | cute | rise-2 | standing: head tilted with sparkly eyes / one front paw raised / head tilted other way / both cheeks blushing more |
