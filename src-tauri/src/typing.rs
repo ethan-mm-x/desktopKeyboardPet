@@ -17,7 +17,13 @@ pub enum PracticeMode {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Segment {
     Literal { text: String },
-    Pinyin { han: String, py: String, focus: bool },
+    Pinyin {
+        han: String,
+        py: String,
+        focus: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        phonetic: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -27,6 +33,7 @@ pub struct SegmentView {
     pub text: String,
     pub han: Option<String>,
     pub py: Option<String>,
+    pub phonetic: Option<String>,
     pub typed: String,
     pub status: String,
     pub active: bool,
@@ -196,6 +203,7 @@ impl TypingSession {
                 han: w.gloss.clone(),
                 py: w.word.clone(),
                 focus: true,
+                phonetic: Some(w.phonetic.clone()).filter(|p| !p.is_empty()),
             })
             .collect();
         let target = words.iter().map(|w| w.word.as_str()).collect::<Vec<_>>().join(" ");
@@ -290,13 +298,14 @@ impl TypingSession {
                         text: text.clone(),
                         han: None,
                         py: None,
+                        phonetic: None,
                         typed: String::new(),
                         status: "readonly".into(),
                         active: false,
                         focus: false,
                     });
                 }
-                Segment::Pinyin { han, py, focus } => {
+                Segment::Pinyin { han, py, focus, phonetic } => {
                     let t = self.seg_typed[i].clone();
                     let (status, active) = if i < self.active_seg {
                         ("done".into(), false)
@@ -322,6 +331,7 @@ impl TypingSession {
                         text: han.clone(),
                         han: Some(han.clone()),
                         py: Some(py.clone()),
+                        phonetic: phonetic.clone(),
                         typed: t,
                         status,
                         active,

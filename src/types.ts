@@ -36,6 +36,7 @@ export interface SegmentView {
   text: string;
   han: string | null;
   py: string | null;
+  phonetic: string | null;
   typed: string;
   status: string;
   active: boolean;

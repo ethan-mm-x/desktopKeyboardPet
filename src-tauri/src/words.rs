@@ -15,6 +15,8 @@ const INTERVALS: [i64; 7] = [0, 1, 2, 4, 7, 15, 30];
 #[derive(Debug, Deserialize)]
 pub struct Word {
     pub word: String,
+    #[serde(default)]
+    pub phonetic: String,
     pub gloss: String,
 }
 

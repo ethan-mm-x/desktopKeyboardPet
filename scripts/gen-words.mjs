@@ -48,6 +48,16 @@ function autoGloss(translation) {
     .join("；");
 }
 
+/** ECDICT 音标是 ASCII 变体（' 主重音、. , 次重音、: 长音、\ 为 ɜ、^ 为 ɡ），转成 IPA；多读音只取第一个。 */
+const IPA = { "'": "ˈ", ".": "ˌ", ",": "ˌ", ":": "ː", "\\": "ɜ", "^": "ɡ", "ә": "ə", "є": "e" };
+
+function ipa(phonetic) {
+  return phonetic
+    .split(". ")[0]
+    .replace(/\\+/g, "\\")
+    .replace(/./g, (c) => IPA[c] ?? c);
+}
+
 if (!existsSync(SRC)) {
   console.error("缺少 .cache/ecdict.csv，下载方式见脚本开头注释");
   process.exit(1);
@@ -63,7 +73,7 @@ const words = rows
   .slice(SKIP_MOST_COMMON)
   .map((r) => ({
     word: r[col.word],
-    phonetic: r[col.phonetic],
+    phonetic: ipa(r[col.phonetic]),
     gloss: autoGloss(r[col.translation]),
   }));
 

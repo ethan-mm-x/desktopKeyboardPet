@@ -272,6 +272,7 @@ onUnmounted(() => {
               >{{ pc.ch }}</span>
             </span>
             <span v-else class="py-spacer" aria-hidden="true">&nbsp;</span>
+            <span v-if="seg.phonetic" class="phonetic">/{{ seg.phonetic }}/</span>
             <span class="han" :class="{ muted: !seg.focus, wrong: seg.hasError }">{{ seg.han }}</span>
           </span>
         </template>
@@ -542,6 +543,13 @@ h1 {
   color: #8d6e5a;
   white-space: normal;
   text-align: center;
+}
+
+.phonetic {
+  margin-bottom: 6px;
+  font-family: "Lucida Grande", "Arial Unicode MS", sans-serif;
+  font-size: 18px;
+  color: #9a7b5f;
 }
 
 .han.punct {
