@@ -7,7 +7,8 @@ import {
 } from "@tauri-apps/api/window";
 
 const HOME_KEY = "pet-home";
-const SPEED = 36; // logical px per second
+// ~10px per walk frame (pet.json walk.ms = 170) so feet don't slide
+const SPEED = 60; // logical px per second
 const MOVE_SETTLE_MS = 400;
 
 type Dir = -1 | 1;
@@ -48,7 +49,6 @@ async function xBounds(): Promise<[number, number] | null> {
   return [left, left + mon.size.width / s - width];
 }
 
-const ease = (t: number) => t * t * (3 - 2 * t);
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -77,7 +77,7 @@ export function useWalk(blocker: () => string | null) {
       for (;;) {
         if (stopped || !canWalk()) return false;
         const t = Math.min(1, (performance.now() - start) / ms);
-        await win.setPosition(new LogicalPosition(fromX + (toX - fromX) * ease(t), y));
+        await win.setPosition(new LogicalPosition(fromX + (toX - fromX) * t, y));
         if (t >= 1) return true;
         await new Promise(requestAnimationFrame);
       }

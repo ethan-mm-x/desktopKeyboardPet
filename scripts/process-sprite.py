@@ -51,6 +51,7 @@ def main() -> None:
     ap.add_argument("--cols", type=int, default=2)
     ap.add_argument("--threshold", type=float, default=90)
     ap.add_argument("--lift", default="", help="per-frame lift in output px, e.g. 0,14,0,0 for a jump")
+    ap.add_argument("--union", action="store_true", help="share one horizontal crop so the body does not jitter left/right (walk cycles)")
     args = ap.parse_args()
 
     rgb = np.array(Image.open(args.raw).convert("RGB"))
@@ -58,12 +59,23 @@ def main() -> None:
     h, w, _ = rgb.shape
     ch, cw = h // args.rows, w // args.cols
 
-    cells = []
+    raw = []
     for r in range(args.rows):
         for c in range(args.cols):
             ys, xs = slice(r * ch, (r + 1) * ch), slice(c * cw, (c + 1) * cw)
-            img = Image.fromarray(np.dstack([rgb[ys, xs], drop_specks(alpha[ys, xs])]), "RGBA")
-            cells.append(img.crop(img.getbbox()))
+            raw.append(Image.fromarray(np.dstack([rgb[ys, xs], drop_specks(alpha[ys, xs])]), "RGBA"))
+    boxes = [img.getbbox() for img in raw]
+    if args.union:
+        # align on the torso's back edge (top 60% of the body): legs move, the back doesn't.
+        # vertical stays per-frame because rows of a generated sheet drift.
+        backs = []
+        for img, b in zip(raw, boxes):
+            a = np.array(img.getchannel("A"))[b[1]:b[1] + int((b[3] - b[1]) * 0.6)]
+            backs.append(int(np.nonzero((a > 128).any(axis=0))[0].max()))
+        left = max(back - b[0] for back, b in zip(backs, boxes))
+        right = max(b[2] - back for back, b in zip(backs, boxes))
+        boxes = [(back - left, b[1], back + right, b[3]) for back, b in zip(backs, boxes)]
+    cells = [img.crop(box) for img, box in zip(raw, boxes)]
 
     lifts = [int(v) for v in args.lift.split(",")] if args.lift else [0] * len(cells)
     box = SIZE - 2 * PAD
