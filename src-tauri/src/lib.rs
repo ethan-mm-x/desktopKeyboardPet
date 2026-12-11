@@ -119,10 +119,12 @@ fn get_pet_state(app: AppHandle, state: State<'_, Mutex<AppState>>) -> Result<Pe
 #[tauri::command]
 fn tick_pet(app: AppHandle, state: State<'_, Mutex<AppState>>) -> Result<PetSnapshot, String> {
     with_state(&state, |s| {
-        s.pet.catch_up_and_tick(Utc::now());
+        // "eat" lasts one tick; recompute_mood never overwrites it by itself
         if s.pet.anim == "eat" {
+            s.pet.anim.clear();
             s.pet.recompute_mood();
         }
+        s.pet.catch_up_and_tick(Utc::now());
         let _ = s.persist();
         let snap = s.snapshot();
         emit_pet(&app, &snap);
@@ -272,6 +274,11 @@ fn get_session(state: State<'_, Mutex<AppState>>) -> Result<Option<TypingView>, 
     with_state(&state, |s| Ok(s.session.as_ref().map(|x| x.view())))
 }
 
+#[tauri::command]
+fn pet_cursor(app: AppHandle) -> Result<(f64, f64), String> {
+    window_ctrl::pet_cursor(&app)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -326,6 +333,7 @@ pub fn run() {
             typing_key,
             exit_practice,
             get_session,
+            pet_cursor,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Chroma-key a generated grid sheet and slice it into 152x152 pet frames.
+
+usage: process-sprite.py <raw> <out_dir> <name> [--rows 2] [--cols 2] [--threshold 90]
+writes <out_dir>/<name>-1.png ... in reading order.
+"""
+import argparse
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+SIZE = 152
+PAD = 4  # matches existing frames: body spans 4..148, bottom at 148
+
+
+def key_out(rgb: np.ndarray, threshold: float) -> np.ndarray:
+    """Only background connected to the image border is removed, so pink
+    blush/snout inside the body survives even if close to the key color."""
+    corners = np.concatenate([rgb[:8, :8], rgb[:8, -8:], rgb[-8:, :8], rgb[-8:, -8:]]).reshape(-1, 3)
+    bg = np.median(corners, axis=0)
+    dist = np.linalg.norm(rgb.astype(float) - bg, axis=2)
+
+    labels, _ = ndimage.label(dist < threshold)
+    border = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
+    outside = np.isin(labels, border[border > 0])
+
+    alpha = np.where(outside, 0.0, 1.0)
+    rim = ndimage.binary_dilation(outside, iterations=2) & ~outside
+    alpha[rim] = np.clip((dist[rim] - threshold * 0.5) / threshold, 0, 1)
+    return (alpha * 255).astype(np.uint8)
+
+
+def drop_specks(alpha: np.ndarray) -> np.ndarray:
+    labels, n = ndimage.label(alpha > 128)
+    if n == 0:
+        return alpha
+    sizes = ndimage.sum(np.ones_like(labels), labels, range(1, n + 1))
+    keep_ids = [i + 1 for i, s in enumerate(sizes) if s >= sizes.max() * 0.01]
+    keep = ndimage.binary_dilation(np.isin(labels, keep_ids), iterations=3)
+    return np.where(keep, alpha, 0).astype(np.uint8)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("raw")
+    ap.add_argument("out_dir")
+    ap.add_argument("name")
+    ap.add_argument("--rows", type=int, default=2)
+    ap.add_argument("--cols", type=int, default=2)
+    ap.add_argument("--threshold", type=float, default=90)
+    args = ap.parse_args()
+
+    rgb = np.array(Image.open(args.raw).convert("RGB"))
+    alpha = key_out(rgb, args.threshold)
+    h, w, _ = rgb.shape
+    ch, cw = h // args.rows, w // args.cols
+
+    cells = []
+    for r in range(args.rows):
+        for c in range(args.cols):
+            ys, xs = slice(r * ch, (r + 1) * ch), slice(c * cw, (c + 1) * cw)
+            img = Image.fromarray(np.dstack([rgb[ys, xs], drop_specks(alpha[ys, xs])]), "RGBA")
+            cells.append(img.crop(img.getbbox()))
+
+    box = SIZE - 2 * PAD
+    scale = min(box / max(i.width for i in cells), box / max(i.height for i in cells))
+    out = Path(args.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for n, cell in enumerate(cells, 1):
+        sw, sh = round(cell.width * scale), round(cell.height * scale)
+        frame = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+        frame.alpha_composite(cell.resize((sw, sh), Image.LANCZOS), ((SIZE - sw) // 2, SIZE - PAD - sh))
+        frame.save(out / f"{args.name}-{n}.png")
+        print(out / f"{args.name}-{n}.png", frame.getbbox())
+
+
+if __name__ == "__main__":
+    main()

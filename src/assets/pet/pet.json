@@ -1,0 +1,21 @@
+{
+  "frameMs": 700,
+  "states": {
+    "lie": { "frames": ["idle/idle-1", "idle/idle-2", "idle/idle-3", "idle/idle-4"] },
+    "stand": { "frames": ["rise/rise-2", "rise/rise-3"], "ms": 900 },
+    "hover": { "frames": ["blink/blink-1", "blink/blink-2"], "ms": [1600, 140] },
+    "eat": { "frames": ["eat/eat-1", "eat/eat-2", "eat/eat-3", "eat/eat-4"], "ms": 260 },
+    "sleepy": { "frames": ["sleepy/sleepy-1", "sleepy/sleepy-2", "sleepy/sleepy-3", "sleepy/sleepy-4"], "ms": 900 },
+    "happy": { "frames": ["happy/happy-1", "happy/happy-2", "happy/happy-3", "happy/happy-4"], "ms": 220, "loops": 2 },
+    "walk": { "frames": ["walk/walk-1", "walk/walk-2", "walk/walk-3", "walk/walk-4"], "ms": 200 },
+    "shake": { "frames": ["shake/shake-1", "shake/shake-2", "shake/shake-3", "shake/shake-4"], "ms": 160, "loops": 2 },
+    "cute": { "frames": ["cute/cute-1", "cute/cute-2", "cute/cute-3", "cute/cute-4"], "ms": 420, "loops": 1 }
+  },
+  "eyes": {
+    "state": "lie",
+    "frames": ["noeye/noeye-1", "noeye/noeye-2", "noeye/noeye-3", "noeye/noeye-4"],
+    "anchors": [[41.1, 104.5], [41.1, 103.5], [41.1, 104.5], [41.1, 105.5]],
+    "size": [8, 3.6],
+    "maxOffset": [3, 1.6]
+  }
+}

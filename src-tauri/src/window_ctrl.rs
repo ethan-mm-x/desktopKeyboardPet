@@ -17,6 +17,18 @@ pub fn practice_window(app: &AppHandle) -> Result<WebviewWindow, String> {
         .ok_or_else(|| "practice window missing".into())
 }
 
+/// Cursor position relative to the pet window's content, in logical px.
+pub fn pet_cursor(app: &AppHandle) -> Result<(f64, f64), String> {
+    let win = main_window(app)?;
+    let cursor = win.cursor_position().map_err(|e| e.to_string())?;
+    let origin = win.inner_position().map_err(|e| e.to_string())?;
+    let scale = win.scale_factor().map_err(|e| e.to_string())?;
+    Ok((
+        (cursor.x - origin.x as f64) / scale,
+        (cursor.y - origin.y as f64) / scale,
+    ))
+}
+
 fn place_pet_bottom_left(win: &WebviewWindow) -> Result<(), String> {
     let monitor = win
         .current_monitor()

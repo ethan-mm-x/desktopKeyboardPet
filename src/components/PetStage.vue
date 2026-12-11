@@ -2,23 +2,18 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { PetSnapshot } from "../types";
-
-import idle1 from "../assets/pet/idle/idle-1.png";
-import idle2 from "../assets/pet/idle/idle-2.png";
-import idle3 from "../assets/pet/idle/idle-3.png";
-import idle4 from "../assets/pet/idle/idle-4.png";
-import rise2 from "../assets/pet/rise/rise-2.png";
-import rise3 from "../assets/pet/rise/rise-3.png";
-import blink1 from "../assets/pet/blink/blink-1.png";
-import blink2 from "../assets/pet/blink/blink-2.png";
-
-// lie = not typing; stand = practice session open
-const LIE_FRAMES = [idle1, idle2, idle3, idle4];
-const STAND_FRAMES = [rise2, rise3];
-const EYE_CLOSED = blink2;
-const EYE_OPEN = blink1;
-
-type Pose = "lie" | "stand" | "hover";
+import {
+  SPRITE_SIZE,
+  allFrameUrls,
+  eyes,
+  frameMs,
+  framesOf,
+  oneShotMs,
+  type StateName,
+} from "../pet/sprites";
+import { cursor, startCursorPoll, stopCursorPoll, type Point } from "../pet/cursor";
+import { opaqueAt, preloadMasks } from "../pet/hitMask";
+import { useWalk } from "../pet/walk";
 
 const props = defineProps<{
   pet: PetSnapshot;
@@ -34,118 +29,145 @@ const grassCount = computed(() =>
 
 const practicing = computed(() => Boolean(props.pet.practicing));
 
-const pointerOrigin = ref<{ x: number; y: number } | null>(null);
+const pointerOrigin = ref<Point | null>(null);
 const didDrag = ref(false);
 const lastOpenAt = ref(0);
-
-const pose = ref<Pose>("lie");
-const frameIdx = ref(0);
-const hoverFrame = ref(EYE_CLOSED);
 const hovering = ref(false);
+const oneShot = ref<StateName | null>(null);
 
-let breathTimer: ReturnType<typeof setInterval> | null = null;
-let hoverBlinkTimer: ReturnType<typeof setTimeout> | null = null;
+const spriteEl = ref<HTMLElement | null>(null);
+const grassEl = ref<HTMLElement | null>(null);
 
-const frameSrc = computed(() => {
-  if (practicing.value) {
-    return STAND_FRAMES[frameIdx.value % STAND_FRAMES.length];
-  }
-  if (pose.value === "hover") {
-    return hoverFrame.value;
-  }
-  return LIE_FRAMES[frameIdx.value % LIE_FRAMES.length];
+function walkBlocker(): string | null {
+  if (practicing.value) return "practicing";
+  if (hovering.value) return "hovering";
+  if (oneShot.value) return `oneShot:${oneShot.value}`;
+  if (pointerOrigin.value) return "pointerDown";
+  if (props.pet.anim === "eat") return "eating";
+  return null;
+}
+
+const { walking, start: startWalk, stop: stopWalk } = useWalk(walkBlocker);
+
+const state = computed<StateName>(() => {
+  if (walking.value) return "walk";
+  if (oneShot.value) return oneShot.value;
+  if (practicing.value) return "stand";
+  if (props.pet.anim === "eat") return "eat";
+  if (hovering.value) return "hover";
+  if (props.pet.mood === "sleepy") return "sleepy";
+  return "lie";
 });
 
-function clearHoverBlink() {
-  if (hoverBlinkTimer) {
-    clearTimeout(hoverBlinkTimer);
-    hoverBlinkTimer = null;
-  }
+// art faces left; flip so the pet faces right unless walking left
+const flipped = computed(() => walking.value !== -1);
+
+const tracking = computed(() => state.value === eyes.state && cursor.value !== null);
+
+const frames = computed(() => (tracking.value ? eyes.frames : framesOf(state.value)));
+
+const frameIdx = ref(0);
+const frameSrc = computed(() => frames.value[frameIdx.value % frames.value.length]);
+
+let frameTimer: ReturnType<typeof setTimeout> | null = null;
+let oneShotTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleFrame() {
+  if (frameTimer) clearTimeout(frameTimer);
+  frameTimer = setTimeout(() => {
+    frameIdx.value = (frameIdx.value + 1) % frames.value.length;
+    scheduleFrame();
+  }, frameMs(state.value, frameIdx.value));
 }
 
-function clearBreath() {
-  if (breathTimer) {
-    clearInterval(breathTimer);
-    breathTimer = null;
-  }
-}
-
-function clearTimers() {
-  clearBreath();
-  clearHoverBlink();
-}
-
-function startLieBreath() {
-  clearBreath();
-  clearHoverBlink();
-  pose.value = "lie";
+watch(state, () => {
   frameIdx.value = 0;
-  breathTimer = setInterval(() => {
-    if (practicing.value || pose.value !== "lie") return;
-    frameIdx.value = (frameIdx.value + 1) % LIE_FRAMES.length;
-  }, 700);
-}
-
-function startStandBreath() {
-  clearBreath();
-  clearHoverBlink();
-  pose.value = "stand";
-  frameIdx.value = 0;
-  breathTimer = setInterval(() => {
-    if (!practicing.value) return;
-    frameIdx.value = (frameIdx.value + 1) % STAND_FRAMES.length;
-  }, 900);
-}
-
-function scheduleHoverBlink() {
-  clearHoverBlink();
-  if (!hovering.value || practicing.value) return;
-  hoverFrame.value = EYE_OPEN;
-  hoverBlinkTimer = setTimeout(() => {
-    if (!hovering.value || practicing.value) return;
-    hoverFrame.value = EYE_CLOSED;
-    hoverBlinkTimer = setTimeout(() => {
-      if (!hovering.value || practicing.value) return;
-      hoverFrame.value = EYE_OPEN;
-      hoverBlinkTimer = setTimeout(
-        () => scheduleHoverBlink(),
-        1800 + Math.random() * 1600,
-      );
-    }, 140);
-  }, 900 + Math.random() * 900);
-}
-
-function applyPracticePose() {
-  if (practicing.value) {
-    hovering.value = false;
-    startStandBreath();
-  } else if (hovering.value) {
-    pose.value = "hover";
-    clearBreath();
-    scheduleHoverBlink();
-  } else {
-    startLieBreath();
-  }
-}
-
-watch(practicing, () => {
-  applyPracticePose();
+  scheduleFrame();
 });
 
-function onPetEnter() {
-  if (practicing.value) return;
-  hovering.value = true;
-  clearBreath();
-  pose.value = "hover";
-  scheduleHoverBlink();
+function play(s: StateName) {
+  oneShot.value = s;
+  if (oneShotTimer) clearTimeout(oneShotTimer);
+  oneShotTimer = setTimeout(() => (oneShot.value = null), oneShotMs(s));
 }
 
-function onPetLeave() {
-  hovering.value = false;
-  clearHoverBlink();
-  if (practicing.value) return;
-  startLieBreath();
+watch(
+  () => props.pet.food,
+  (now, before) => {
+    if (now > before) play("happy");
+  },
+);
+
+watch(hovering, (now) => {
+  if (!now || practicing.value || oneShot.value) return;
+  if (props.pet.mood === "hungry") play("shake");
+  else if (Math.random() < 0.35) play("cute");
+});
+
+watch(practicing, (now) => {
+  if (now) hovering.value = false;
+});
+
+// --- hit test / click-through ---------------------------------------------
+
+function spriteUV(c: Point): [number, number] | null {
+  const r = spriteEl.value?.getBoundingClientRect();
+  if (!r || !r.width) return null;
+  const u = (c.x - r.left) / r.width;
+  return [flipped.value ? 1 - u : u, (c.y - r.top) / r.height];
 }
+
+function overGrass(c: Point): boolean {
+  return Array.from(grassEl.value?.querySelectorAll("svg") ?? []).some((el) => {
+    const r = el.getBoundingClientRect();
+    return c.x >= r.left && c.x <= r.right && c.y >= r.top && c.y <= r.bottom;
+  });
+}
+
+let passthrough = false;
+
+function setPassthrough(on: boolean) {
+  if (on === passthrough) return;
+  passthrough = on;
+  getCurrentWindow()
+    .setIgnoreCursorEvents(on)
+    .catch(() => undefined);
+}
+
+watch(cursor, (c) => {
+  if (!c) return setPassthrough(false);
+  if (pointerOrigin.value) return;
+  const uv = spriteUV(c);
+  const onPet = uv !== null && opaqueAt(frameSrc.value, uv[0], uv[1]);
+  hovering.value = onPet && !practicing.value;
+  setPassthrough(!onPet && !overGrass(c));
+});
+
+// --- eye tracking ------------------------------------------------------------
+
+const pupilStyle = computed(() => {
+  const c = cursor.value;
+  const r = spriteEl.value?.getBoundingClientRect();
+  if (!tracking.value || !c || !r) return null;
+  const s = r.width / SPRITE_SIZE;
+  const [ax0, ay] = eyes.anchors[frameIdx.value % eyes.anchors.length];
+  const ax = flipped.value ? SPRITE_SIZE - ax0 : ax0;
+  const dx = c.x - (r.left + ax * s);
+  const dy = c.y - (r.top + ay * s);
+  const len = Math.hypot(dx, dy) || 1;
+  const reach = Math.min(1, len / 60);
+  const [mx, my] = eyes.maxOffset;
+  const [w, h] = eyes.size;
+  const left = (ax + (dx / len) * mx * reach - w / 2) * s;
+  const top = (ay + (dy / len) * my * reach - h / 2) * s;
+  return {
+    width: `${w * s}px`,
+    height: `${h * s}px`,
+    transform: `translate(${left}px, ${top}px)`,
+  };
+});
+
+// --- pointer ------------------------------------------------------------------
 
 function openFeedOnce() {
   const now = Date.now();
@@ -156,11 +178,18 @@ function openFeedOnce() {
 }
 
 onMounted(() => {
-  applyPracticePose();
+  scheduleFrame();
+  void preloadMasks(allFrameUrls);
+  startCursorPoll();
+  void startWalk();
 });
 
 onUnmounted(() => {
-  clearTimers();
+  if (frameTimer) clearTimeout(frameTimer);
+  if (oneShotTimer) clearTimeout(oneShotTimer);
+  stopCursorPoll();
+  stopWalk();
+  setPassthrough(false);
 });
 
 function clearDomSelection() {
@@ -195,6 +224,8 @@ async function onStagePointerMove(e: PointerEvent) {
     } catch {
       // ignore when not in tauri runtime
     }
+    // the native drag swallows pointerup on macOS
+    pointerOrigin.value = null;
   }
 }
 
@@ -222,6 +253,7 @@ function onPetKey(e: KeyboardEvent) {
     @pointerdown="onStagePointerDown"
     @pointermove="onStagePointerMove"
     @pointerup="onStagePointerUp"
+    @pointercancel="onStagePointerUp"
     @dblclick="onStageDblClick"
     @selectstart.prevent
     @dragstart.prevent
@@ -234,13 +266,19 @@ function onPetKey(e: KeyboardEvent) {
         aria-label="打开打字屯粮"
         :class="[pet.anim, pet.mood, { practicing }]"
         @keydown="onPetKey"
-        @pointerenter="onPetEnter"
-        @pointerleave="onPetLeave"
       >
-        <img class="capy-frame" :src="frameSrc" alt="" draggable="false" />
+        <div
+          ref="spriteEl"
+          class="sprite"
+          :class="`state-${state}`"
+          :style="{ '--flip': flipped ? -1 : 1 }"
+        >
+          <img class="capy-frame" :src="frameSrc" alt="" draggable="false" />
+          <span v-if="pupilStyle" class="pupil" :style="pupilStyle" />
+        </div>
       </div>
 
-      <div class="grass-stack" aria-hidden="true">
+      <div ref="grassEl" class="grass-stack" aria-hidden="true">
         <svg
           v-for="n in grassCount"
           :key="n"
@@ -358,6 +396,13 @@ function onPetKey(e: KeyboardEvent) {
   box-shadow: none !important;
 }
 
+.sprite {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  pointer-events: none;
+}
+
 .capy-frame {
   width: 118px;
   height: 118px;
@@ -368,12 +413,31 @@ function onPetKey(e: KeyboardEvent) {
   -webkit-user-select: none;
   -webkit-user-drag: none;
   -webkit-touch-callout: none;
-  transform: scaleX(-1);
+  transform: scaleX(var(--flip));
+  transform-origin: 50% 100%;
   outline: none;
+}
+
+.pupil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: #4a2416;
+  transition: transform 0.12s ease-out;
+  pointer-events: none;
 }
 
 .pet.eat .capy-frame {
   animation: munch 0.45s ease-in-out 3;
+}
+
+.state-happy .capy-frame {
+  animation: hop 0.44s ease-in-out infinite;
+}
+
+.state-shake .capy-frame {
+  animation: head-shake 0.32s ease-in-out infinite;
 }
 
 .pet.dirty .capy-frame,
@@ -398,10 +462,36 @@ function onPetKey(e: KeyboardEvent) {
 @keyframes munch {
   0%,
   100% {
-    transform: scaleX(-1) translateY(0) scale(1);
+    transform: scaleX(var(--flip)) translateY(0) scale(1);
   }
   50% {
-    transform: scaleX(-1) translateY(3px) scale(1.03);
+    transform: scaleX(var(--flip)) translateY(3px) scale(1.03);
+  }
+}
+
+@keyframes hop {
+  0%,
+  100% {
+    transform: scaleX(var(--flip)) translateY(0);
+  }
+  40% {
+    transform: scaleX(var(--flip)) translateY(-8px);
+  }
+  70% {
+    transform: scaleX(var(--flip)) translateY(0) scaleY(0.96);
+  }
+}
+
+@keyframes head-shake {
+  0%,
+  100% {
+    transform: scaleX(var(--flip)) rotate(0deg);
+  }
+  25% {
+    transform: scaleX(var(--flip)) rotate(-4deg);
+  }
+  75% {
+    transform: scaleX(var(--flip)) rotate(4deg);
   }
 }
 </style>
