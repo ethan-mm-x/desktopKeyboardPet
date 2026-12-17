@@ -75,11 +75,26 @@ watch(
   },
 );
 
+watch(
+  () => props.pet.sigh,
+  (now, before) => {
+    if (now > before) play("sad");
+  },
+);
+
+watch(
+  () => props.pet.mood,
+  (now, before) => {
+    if (now === "sleepy" && before !== "sleepy") play("yawn");
+  },
+);
+
 watch(hovering, (now) => {
   if (!now || practicing.value || oneShot.value) return;
   const r = Math.random();
-  if (r < 0.4) play("cute");
-  else if (r < 0.8) play("confused");
+  if (r < 1 / 3) play("cute");
+  else if (r < 2 / 3) play("confused");
+  else play("wink");
 });
 
 watch(practicing, (now) => {

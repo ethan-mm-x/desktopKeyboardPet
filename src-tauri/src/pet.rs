@@ -50,6 +50,9 @@ pub struct PetState {
     /// Bumps when a practice segment finishes at or above the accuracy bar.
     #[serde(default)]
     pub cheer: u32,
+    /// Bumps when a practice segment finishes below the accuracy bar.
+    #[serde(default)]
+    pub sigh: u32,
 }
 
 fn default_next_eat() -> DateTime<Utc> {
@@ -75,6 +78,7 @@ impl Default for PetState {
             next_poop_at: now,
             anim: "idle".into(),
             cheer: 0,
+            sigh: 0,
         };
         pet.recompute_mood(now);
         pet
@@ -100,9 +104,10 @@ impl PetState {
         self.recompute_mood(now);
     }
 
-    /// Practice no longer grants grass. Accuracy still decides whether the pet cheers.
+    /// Practice no longer grants grass. Accuracy decides whether the pet cheers or sighs.
     pub fn settle_practice(&mut self, accuracy: f64) -> GrantResult {
         if accuracy + f64::EPSILON < ACCURACY_THRESHOLD {
+            self.sigh = self.sigh.saturating_add(1);
             return GrantResult {
                 granted: 0,
                 reason: "accuracy_below_threshold".into(),
@@ -140,6 +145,7 @@ pub struct PetSnapshot {
     pub practicing: bool,
     pub word_stats: WordStats,
     pub cheer: u32,
+    pub sigh: u32,
 }
 
 #[cfg(test)]
@@ -159,6 +165,7 @@ mod tests {
         let pet: PetState = serde_json::from_str(raw).unwrap();
         assert_eq!(pet.food, 4);
         assert_eq!(pet.cheer, 0);
+        assert_eq!(pet.sigh, 0);
     }
 
     #[test]
@@ -183,5 +190,18 @@ mod tests {
         assert_eq!(ok.reason, "ok");
         assert_eq!(pet.cheer, 1);
         assert_eq!(pet.food, 0);
+    }
+
+    #[test]
+    fn practice_sighs_only_when_inaccurate() {
+        let mut pet = PetState::default();
+        let low = pet.settle_practice(0.5);
+        assert_eq!(low.reason, "accuracy_below_threshold");
+        assert_eq!(pet.sigh, 1);
+        assert_eq!(pet.cheer, 0);
+        let ok = pet.settle_practice(0.95);
+        assert_eq!(ok.reason, "ok");
+        assert_eq!(pet.cheer, 1);
+        assert_eq!(pet.sigh, 1);
     }
 }

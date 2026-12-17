@@ -30,6 +30,7 @@ export interface PetSnapshot {
   practicing: boolean;
   wordStats: WordStats;
   cheer: number;
+  sigh: number;
 }
 
 export interface SegmentView {

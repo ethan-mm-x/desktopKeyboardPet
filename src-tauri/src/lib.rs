@@ -41,6 +41,7 @@ impl AppState {
             practicing: self.session.is_some(),
             word_stats: self.words.stats(),
             cheer: self.pet.cheer,
+            sigh: self.pet.sigh,
         }
     }
 
