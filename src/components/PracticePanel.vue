@@ -84,7 +84,7 @@ const title = computed(() => {
     case "clean":
       return "打字铲粑粑";
     default:
-      return "打字屯粮";
+      return "打字练习";
   }
 });
 
@@ -191,7 +191,7 @@ onUnmounted(() => {
       <div>
         <h1>{{ title }}</h1>
         <p class="sub">
-          正确率 ≥ {{ Math.round(pet.accuracyThreshold * 100) }}% 才结算
+          正确率 ≥ {{ Math.round(pet.accuracyThreshold * 100) }}%
           <span v-if="session.mode === 'tricky'"> · 请用英文键盘敲拼音</span>
           <span v-if="isWords">
             · 今日新词 {{ pet.wordStats.newToday }}/{{ pet.wordStats.dailyNew }}
@@ -233,11 +233,6 @@ onUnmounted(() => {
         <span class="label">上段速度</span>
         <strong>{{ speedLabel }}</strong>
         <span class="speed-sub">{{ speedSub }}</span>
-      </div>
-      <div class="stat food">
-        <span class="label">小草</span>
-        <strong>{{ pet.food }}/{{ pet.foodCapacity }}</strong>
-        <span class="grass-prog">词 {{ pet.wordsProgress ?? 0 }}/{{ pet.wordsPerGrass ?? 10 }}</span>
       </div>
     </div>
 
@@ -378,7 +373,7 @@ h1 {
 
 .stats {
   display: grid;
-  grid-template-columns: 1.2fr 1.2fr 1fr 0.75fr;
+  grid-template-columns: 1.2fr 1.2fr 1fr;
   gap: 12px;
   margin-bottom: 18px;
 }

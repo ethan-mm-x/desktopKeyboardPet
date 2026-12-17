@@ -1,7 +1,8 @@
-import manifest from "../assets/pet/pet.json";
+import manifest from "../assets/pets/leilei/pet.json";
 
-// Sprite art: head faces LEFT; frames are 152x152.
-export const SPRITE_SIZE = 152;
+// Portrait sticker frames: girl plus two cats, feet on the bottom edge.
+export const SPRITE_W = 160;
+export const SPRITE_H = 208;
 
 export type StateName = keyof typeof manifest.states;
 
@@ -11,13 +12,13 @@ interface StateDef {
   loops?: number;
 }
 
-const files = import.meta.glob<string>("../assets/pet/**/*.png", {
+const files = import.meta.glob<string>("../assets/pets/leilei/**/*.png", {
   eager: true,
   import: "default",
 });
 
 function url(frame: string): string {
-  const src = files[`../assets/pet/${frame}.png`];
+  const src = files[`../assets/pets/leilei/${frame}.png`];
   if (!src) throw new Error(`pet.json references missing frame: ${frame}`);
   return src;
 }
@@ -42,13 +43,5 @@ export function oneShotMs(state: StateName): number {
   for (let i = 0; i < n; i++) total += frameMs(state, i);
   return total * loops;
 }
-
-export const eyes = {
-  state: manifest.eyes.state as StateName,
-  frames: manifest.eyes.frames.map(url),
-  anchors: manifest.eyes.anchors as [number, number][],
-  size: manifest.eyes.size as [number, number],
-  maxOffset: manifest.eyes.maxOffset as [number, number],
-};
 
 export const allFrameUrls: string[] = Object.values(files);

@@ -29,6 +29,7 @@ export interface PetSnapshot {
   accuracyThreshold: number;
   practicing: boolean;
   wordStats: WordStats;
+  cheer: number;
 }
 
 export interface SegmentView {

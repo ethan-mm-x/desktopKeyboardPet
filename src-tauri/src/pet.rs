@@ -1,17 +1,13 @@
-use chrono::{DateTime, Duration, Local, Utc};
+use chrono::{DateTime, Local, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::words::WordStats;
 
-/// Max stacked grass blades shown beside the pet.
+pub const ACCURACY_THRESHOLD: f64 = 0.90;
+/// Legacy fields kept so older frontends and saves still deserialize.
 pub const FOOD_CAPACITY: u32 = 12;
-/// Kept for snapshot compatibility; grass earning no longer uses a daily cap.
 pub const DAILY_FOOD_CAP: u32 = 99;
 pub const WORDS_PER_GRASS: u32 = 10;
-pub const ACCURACY_THRESHOLD: f64 = 0.90;
-/// Fixed: one grass eaten every 2 hours.
-pub const EAT_INTERVAL_SECS: i64 = 2 * 60 * 60;
-/// Legacy soft-cap field kept in snapshot for older frontends.
 pub const POOP_SOFT_CAP: usize = 0;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -33,168 +29,90 @@ pub struct Poop {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PetState {
-    /// Grass count (food).
+    /// Ignored leftover from the old grass loop. Kept so old saves still load.
+    #[serde(default)]
     pub food: u32,
     #[serde(default)]
     pub food_earned_today: u32,
     #[serde(default)]
     pub food_day: String,
-    /// Progress toward next grass: every 10 typed words → +1 grass.
     #[serde(default)]
     pub words_progress: u32,
     #[serde(default)]
     pub poops: Vec<Poop>,
     pub mood: Mood,
     pub last_tick_at: DateTime<Utc>,
+    #[serde(default = "default_next_eat")]
     pub next_eat_at: DateTime<Utc>,
-    /// Unused; kept so old save files still deserialize.
     #[serde(default = "default_next_poop")]
     pub next_poop_at: DateTime<Utc>,
     pub anim: String,
+    /// Bumps when a practice segment finishes at or above the accuracy bar.
+    #[serde(default)]
+    pub cheer: u32,
+}
+
+fn default_next_eat() -> DateTime<Utc> {
+    Utc::now()
 }
 
 fn default_next_poop() -> DateTime<Utc> {
-    Utc::now() + Duration::hours(24)
+    Utc::now()
 }
 
 impl Default for PetState {
     fn default() -> Self {
         let now = Utc::now();
-        Self {
+        let mut pet = Self {
             food: 0,
             food_earned_today: 0,
-            food_day: today_key(now),
+            food_day: String::new(),
             words_progress: 0,
             poops: Vec::new(),
-            mood: Mood::Hungry,
+            mood: Mood::Happy,
             last_tick_at: now,
-            next_eat_at: now + Duration::seconds(EAT_INTERVAL_SECS),
-            next_poop_at: default_next_poop(),
-            anim: "hungry".into(),
-        }
+            next_eat_at: now,
+            next_poop_at: now,
+            anim: "idle".into(),
+            cheer: 0,
+        };
+        pet.recompute_mood(now);
+        pet
     }
-}
-
-fn today_key(now: DateTime<Utc>) -> String {
-    now.with_timezone(&Local).format("%Y-%m-%d").to_string()
 }
 
 impl PetState {
-    pub fn refresh_day(&mut self, now: DateTime<Utc>) {
-        let key = today_key(now);
-        if self.food_day != key {
-            // Next morning: overnight the pet finished all grass.
-            self.food_day = key;
-            self.food = 0;
-            self.food_earned_today = 0;
-            self.words_progress = 0;
-            self.poops.clear();
-            self.next_eat_at = now + Duration::seconds(EAT_INTERVAL_SECS);
-        }
-    }
-
-    pub fn recompute_mood(&mut self) {
-        if self.food == 0 {
-            self.mood = Mood::Hungry;
-        } else if self.food <= 2 {
-            self.mood = Mood::Sleepy;
+    pub fn recompute_mood(&mut self, now: DateTime<Utc>) {
+        let hour = now.with_timezone(&Local).hour();
+        self.mood = if hour >= 23 || hour < 7 {
+            Mood::Sleepy
         } else {
-            self.mood = Mood::Happy;
-        }
-        if self.anim != "eat" {
-            self.anim = match self.mood {
-                Mood::Hungry => "hungry".into(),
-                _ => "idle".into(),
-            };
-        }
+            Mood::Happy
+        };
+        self.anim = "idle".into();
     }
 
     pub fn catch_up_and_tick(&mut self, now: DateTime<Utc>) {
-        self.refresh_day(now);
-        // Drop any leftover poops from older saves.
         if !self.poops.is_empty() {
             self.poops.clear();
         }
-        let mut guard = 0;
-        while guard < 48 {
-            guard += 1;
-            if now >= self.next_eat_at {
-                self.try_eat(self.next_eat_at);
-            } else {
-                break;
-            }
-        }
         self.last_tick_at = now;
-        self.recompute_mood();
+        self.recompute_mood(now);
     }
 
-    fn schedule_eat(&mut self, from: DateTime<Utc>) {
-        self.next_eat_at = from + Duration::seconds(EAT_INTERVAL_SECS);
-    }
-
-    fn try_eat(&mut self, at: DateTime<Utc>) {
-        if self.food > 0 {
-            self.food -= 1;
-            self.anim = "eat".into();
-        }
-        self.schedule_eat(at);
-    }
-
-    /// After a practice segment finishes: bank typed words; every 10 → +1 grass.
-    pub fn grant_grass_from_words(&mut self, accuracy: f64, words: u32) -> GrantResult {
-        let now = Utc::now();
-        self.refresh_day(now);
-        if words == 0 {
-            return GrantResult {
-                granted: 0,
-                reason: "no_words".into(),
-                food: self.food,
-                food_earned_today: self.food_earned_today,
-            };
-        }
+    /// Practice no longer grants grass. Accuracy still decides whether the pet cheers.
+    pub fn settle_practice(&mut self, accuracy: f64) -> GrantResult {
         if accuracy + f64::EPSILON < ACCURACY_THRESHOLD {
             return GrantResult {
                 granted: 0,
                 reason: "accuracy_below_threshold".into(),
-                food: self.food,
-                food_earned_today: self.food_earned_today,
             };
         }
-        if self.food >= FOOD_CAPACITY {
-            return GrantResult {
-                granted: 0,
-                reason: "capacity".into(),
-                food: self.food,
-                food_earned_today: self.food_earned_today,
-            };
-        }
-
-        self.words_progress = self.words_progress.saturating_add(words);
-        let mut granted = 0u32;
-        while self.words_progress >= WORDS_PER_GRASS && self.food < FOOD_CAPACITY {
-            self.words_progress -= WORDS_PER_GRASS;
-            self.food += 1;
-            self.food_earned_today = self.food_earned_today.saturating_add(1);
-            granted += 1;
-        }
-        if granted > 0 {
-            self.recompute_mood();
-        }
+        self.cheer = self.cheer.saturating_add(1);
         GrantResult {
-            granted,
-            reason: if granted > 0 {
-                "ok".into()
-            } else {
-                "progress".into()
-            },
-            food: self.food,
-            food_earned_today: self.food_earned_today,
+            granted: 0,
+            reason: "ok".into(),
         }
-    }
-
-    /// Compatibility alias for older call sites.
-    pub fn grant_food_from_segment(&mut self, accuracy: f64) -> GrantResult {
-        self.grant_grass_from_words(accuracy, 1)
     }
 }
 
@@ -203,8 +121,6 @@ impl PetState {
 pub struct GrantResult {
     pub granted: u32,
     pub reason: String,
-    pub food: u32,
-    pub food_earned_today: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -221,14 +137,51 @@ pub struct PetSnapshot {
     pub mood: Mood,
     pub anim: String,
     pub accuracy_threshold: f64,
-    /// True while a typing practice session is open.
     pub practicing: bool,
     pub word_stats: WordStats,
+    pub cheer: u32,
 }
 
-pub fn count_words(text: &str) -> u32 {
-    text.split_whitespace()
-        .filter(|w| !w.is_empty())
-        .count()
-        .max(1) as u32
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    #[test]
+    fn old_save_without_cheer_still_loads() {
+        let raw = r#"{
+            "food": 4,
+            "mood": "hungry",
+            "lastTickAt": "2026-01-01T00:00:00Z",
+            "nextEatAt": "2026-01-01T02:00:00Z",
+            "anim": "hungry"
+        }"#;
+        let pet: PetState = serde_json::from_str(raw).unwrap();
+        assert_eq!(pet.food, 4);
+        assert_eq!(pet.cheer, 0);
+    }
+
+    #[test]
+    fn night_is_sleepy_and_day_is_not() {
+        let mut pet = PetState::default();
+        let night = Local.with_ymd_and_hms(2026, 12, 16, 23, 30, 0).unwrap();
+        pet.recompute_mood(night.with_timezone(&Utc));
+        assert_eq!(pet.mood, Mood::Sleepy);
+
+        let day = Local.with_ymd_and_hms(2026, 12, 16, 15, 0, 0).unwrap();
+        pet.recompute_mood(day.with_timezone(&Utc));
+        assert_eq!(pet.mood, Mood::Happy);
+    }
+
+    #[test]
+    fn practice_cheers_only_when_accurate() {
+        let mut pet = PetState::default();
+        let low = pet.settle_practice(0.5);
+        assert_eq!(low.reason, "accuracy_below_threshold");
+        assert_eq!(pet.cheer, 0);
+        let ok = pet.settle_practice(0.95);
+        assert_eq!(ok.reason, "ok");
+        assert_eq!(pet.cheer, 1);
+        assert_eq!(pet.food, 0);
+    }
 }

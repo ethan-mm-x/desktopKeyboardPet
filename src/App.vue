@@ -114,14 +114,8 @@ async function onKey(key: string) {
   const res = await invoke<KeyResult>("typing_key", { key });
   session.value = res.session;
   pet.value = res.pet;
-  if (res.granted > 0) {
-    toast.value = `长出小草 +${res.granted}`;
-  } else if (res.session.finished && res.grantReason === "accuracy_below_threshold") {
+  if (res.session.finished && res.grantReason === "accuracy_below_threshold") {
     toast.value = "正确率不够，自动下一段";
-  } else if (res.session.finished && res.grantReason === "progress") {
-    toast.value = `再打一会儿就长草（${pet.value?.wordsProgress ?? 0}/${pet.value?.wordsPerGrass ?? 10}）`;
-  } else if (res.session.finished && res.grantReason === "capacity") {
-    toast.value = "小草已经叠满啦，继续练习";
   }
 
   if (res.session.finished && isContinuable(res.session.mode)) {
@@ -210,7 +204,7 @@ onUnmounted(() => {
 
     <div v-else-if="role === 'practice'" class="loading practice-wait">
       等待开始练习…
-      <p class="hint">点桌宠或粑粑即可打开本题</p>
+      <p class="hint">点桌宠即可打开本题</p>
     </div>
 
     <div v-else class="loading">加载中…</div>

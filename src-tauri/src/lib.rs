@@ -7,7 +7,7 @@ mod words;
 use chrono::Utc;
 use pet::{
     ACCURACY_THRESHOLD, DAILY_FOOD_CAP, FOOD_CAPACITY, POOP_SOFT_CAP, WORDS_PER_GRASS,
-    PetSnapshot, PetState, count_words,
+    PetSnapshot, PetState,
 };
 use save::SaveData;
 use serde::Serialize;
@@ -27,11 +27,11 @@ pub struct AppState {
 impl AppState {
     fn snapshot(&self) -> PetSnapshot {
         PetSnapshot {
-            food: self.pet.food,
+            food: 0,
             food_capacity: FOOD_CAPACITY,
-            food_earned_today: self.pet.food_earned_today,
+            food_earned_today: 0,
             daily_food_cap: DAILY_FOOD_CAP,
-            words_progress: self.pet.words_progress,
+            words_progress: 0,
             words_per_grass: WORDS_PER_GRASS,
             poops: Vec::new(),
             poop_soft_cap: POOP_SOFT_CAP,
@@ -40,6 +40,7 @@ impl AppState {
             accuracy_threshold: ACCURACY_THRESHOLD,
             practicing: self.session.is_some(),
             word_stats: self.words.stats(),
+            cheer: self.pet.cheer,
         }
     }
 
@@ -119,11 +120,6 @@ fn get_pet_state(app: AppHandle, state: State<'_, Mutex<AppState>>) -> Result<Pe
 #[tauri::command]
 fn tick_pet(app: AppHandle, state: State<'_, Mutex<AppState>>) -> Result<PetSnapshot, String> {
     with_state(&state, |s| {
-        // "eat" lasts one tick; recompute_mood never overwrites it by itself
-        if s.pet.anim == "eat" {
-            s.pet.anim.clear();
-            s.pet.recompute_mood();
-        }
         s.pet.catch_up_and_tick(Utc::now());
         let _ = s.persist();
         let snap = s.snapshot();
@@ -231,8 +227,7 @@ fn typing_key(
             }
             match session.mode {
                 PracticeMode::Feed | PracticeMode::Tricky | PracticeMode::Words => {
-                    let words = count_words(&view.target);
-                    let grant = s.pet.grant_grass_from_words(view.accuracy, words);
+                    let grant = s.pet.settle_practice(view.accuracy);
                     granted = grant.granted;
                     grant_reason = Some(grant.reason);
                 }

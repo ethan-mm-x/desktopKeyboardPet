@@ -1,0 +1,12 @@
+{
+  "frameMs": 700,
+  "states": {
+    "lie": { "frames": ["lie/lie-1", "lie/lie-2", "lie/lie-3", "lie/lie-4"] },
+    "stand": { "frames": ["stand/stand-1", "stand/stand-2", "stand/stand-3", "stand/stand-4"], "ms": 700 },
+    "hover": { "frames": ["hover/hover-1", "hover/hover-2", "hover/hover-3", "hover/hover-4"], "ms": [1600, 80, 140, 80] },
+    "sleepy": { "frames": ["sleepy/sleepy-1", "sleepy/sleepy-2", "sleepy/sleepy-3", "sleepy/sleepy-4"], "ms": 900 },
+    "happy": { "frames": ["happy/happy-1", "happy/happy-2", "happy/happy-3", "happy/happy-4"], "ms": 200, "loops": 2 },
+    "cute": { "frames": ["cute/cute-1", "cute/cute-2", "cute/cute-3", "cute/cute-4"], "ms": 420, "loops": 1 },
+    "confused": { "frames": ["confused/confused-1", "confused/confused-2", "confused/confused-3", "confused/confused-4"], "ms": 480, "loops": 1 }
+  }
+}
