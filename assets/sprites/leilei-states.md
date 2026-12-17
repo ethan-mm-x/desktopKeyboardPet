@@ -1,6 +1,6 @@
 # 蕾蕾表情状态
 
-运行时只播蕾蕾。帧表在 [`src/assets/pets/leilei/pet.json`](../../src/assets/pets/leilei/pet.json)，播放在 [`src/components/PetStage.vue`](../../src/components/PetStage.vue)。旧水豚精灵在 `src/assets/pet/`，不参与播放。
+运行时只播蕾蕾。帧表在 [`src/assets/pets/leilei/pet.json`](../../src/assets/pets/leilei/pet.json)，播放在 [`src/components/PetStage.vue`](../../src/components/PetStage.vue)。
 
 人物固定：丸子头、圆框眼镜、白开衫、棕色内搭、碎花裙。画面左侧橘猫，右侧三花。三人坐在同一底边上，白描边贴纸风格。每态 4 帧，输出 160×208。
 
